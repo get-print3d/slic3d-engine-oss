@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "print_time_seconds": 619.653076171875,
+  "filament_used_mm": 1176.4467709651842,
+  "filament_used_g": 3.508810758520346,
+  "layer_count": 100,
+  "gcode_path": "/workspace/tests/stage0/output/slice-sample-cube-stl/generated.gcode",
+  "bounding_box": {
+    "x": 20.0,
+    "y": 20.0,
+    "z": 20.0
+  }
+}

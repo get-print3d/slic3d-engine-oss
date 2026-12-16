@@ -1,0 +1,40 @@
+{
+ "_comment": [
+  "Source files whose functions the test suite executes and no real",
+  "`slic3d` slice ever does, as found by tools/coverage_diff.py.",
+  "Every entry needs a bucket and a one-line reason; an entry with",
+  "bucket `unreachable` is an open defect, not accepted debt, and its",
+  "`why` must name the ticket or the module owner.",
+  "Regenerate with `python tools/coverage_diff.py --write-baseline`",
+  "and review the diff. Buckets: unreachable, corpus-gap, not-applicable, error-path, test-support",
+  "`t_only` is the count of test-reached functions in the file at the",
+  "time the entry was written -- context for a reviewer, not gated."
+ ],
+ "dead_in_production": {
+  "crates/slic3r-admesh/src/stl_io.rs": {
+   "bucket": "not-applicable",
+   "why": "admesh's writer half: write_ascii/write_binary/write_dxf/print_neighbors and their formatters. The slicer reads meshes and never writes one, so nothing but the port's own round-trip tests can reach it.",
+   "t_only": 1
+  },
+  "crates/slic3r-core/src/algorithm/line_split.rs": {
+   "bucket": "not-applicable",
+   "why": "Only caller is fuzzy skin, and only on its multi-region path: both apply_fuzzy_skin_polygon and apply_fuzzy_skin_extrusion short-circuit when regions.len() == 1. More than one fuzzify region needs per-object or modifier-mesh settings, which the CLI's single-config input cannot produce.",
+   "t_only": 12
+  },
+  "crates/slic3r-core/src/gcode/custom_gcode.rs": {
+   "bucket": "not-applicable",
+   "why": "Custom G-code per print Z (colour change, pause, tool change) is a project-file feature, and the import half of it now exists: format/bbs_3mf.rs reads Metadata/custom_gcode_per_layer.xml into Model::plates_custom_gcodes and Model::read_from_archive runs check_mode_for_custom_gcode_per_print_z over it, which a 3MF input reaches. Nothing consumes the result -- gcode/export.rs passes custom_gcode::Info::default() unconditionally -- so no corpus case can make the file do anything, and one carrying such a 3MF would only prove the reader half runs while the feature is still dropped. 41 of the 457 archives surveyed in docs/PROJECT_3MF.md carry the file. Wiring it into the exporter is the open decision; until then this is debt, and the entry must become a defect the moment export stops discarding it.",
+   "t_only": 7
+  },
+  "crates/slic3r-core/src/print/wipe_tower_tests.rs": {
+   "bucket": "test-support",
+   "why": "A test file, declared `#[cfg(test)] mod wipe_tower_tests;` (print/mod.rs:1372), so nothing in it is production code. It survives both noise filters by accident: the attribute is on the `mod` line in another file, so _cfg_test_ranges finds no #[cfg(test)] block in this one, and the name rule matches a path segment `tests`/`test_*` but not `wipe_tower_tests`. That is the documented weak spot of the name rule, and the file-per-test-group pattern is the shape that trips it.",
+   "t_only": 27
+  },
+  "crates/slic3r-core/src/print_object/invalidate.rs": {
+   "bucket": "not-applicable",
+   "why": "Step invalidation on a config diff. Print::apply only reaches it when re-applying a changed config to an existing Print, which is the GUI's incremental re-slice; a one-shot CLI applies once to a fresh Print and has nothing to invalidate.",
+   "t_only": 3
+  }
+ }
+}

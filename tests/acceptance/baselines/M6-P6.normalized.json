@@ -1,0 +1,12 @@
+{
+  "case_id": "M6-P6",
+  "filament_density": 1.24,
+  "filament_used_cm3": 2.77,
+  "filament_used_g": 3.44,
+  "filament_used_mm": 1153.43,
+  "layer_count": 300,
+  "oracle_source": "OrcaSlicer",
+  "oracle_type": "external",
+  "print_time_seconds": 1374.0,
+  "time_source": "model_time"
+}

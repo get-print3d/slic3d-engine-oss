@@ -1,0 +1,12 @@
+{
+  "protocol_version": 1,
+  "operation": "slice_model",
+  "backend": "rust",
+  "input": {
+    "model_path": "/workspace/tests/fixtures/models/sample_cube.stl",
+    "machine_profile_path": "/workspace/tests/fixtures/profiles/machine_mixed_formats.json",
+    "process_profile_path": "/workspace/tests/fixtures/profiles/process_mixed_formats.json",
+    "filament_profile_path": "/workspace/tests/fixtures/profiles/filament_mixed_formats.json",
+    "output_path": "/workspace/tests/stage0/output/slice-sample-cube-stl/generated.gcode"
+  }
+}

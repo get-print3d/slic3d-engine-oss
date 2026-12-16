@@ -1,0 +1,8 @@
+{
+    "type": "filament",
+    "name": "F2 Diameter 2.85 @P1S",
+    "inherits": "Generic_PLA",
+    "filament_diameter": [
+        "2.85"
+    ]
+}

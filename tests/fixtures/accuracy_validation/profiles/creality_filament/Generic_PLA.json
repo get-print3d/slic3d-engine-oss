@@ -1,0 +1,16 @@
+{
+    "type": "filament",
+    "name": "Generic PLA @System",
+    "inherits": "fdm_filament_pla",
+    "from": "system",
+    "setting_id": "OGFL99",
+    "instantiation": "true",
+    "filament_flow_ratio": [
+        "0.98"
+    ],
+    "filament_vendor": "Generic",
+    "filament_settings_id": [
+        "Generic PLA @System"
+    ],
+    "compatible_printers": []
+}

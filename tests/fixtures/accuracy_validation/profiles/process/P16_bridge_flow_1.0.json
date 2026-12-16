@@ -1,0 +1,6 @@
+{
+    "type": "process",
+    "name": "P16 Bridge Flow 1.0",
+    "inherits": "0.20mm_Standard_BBL_X1C",
+    "bridge_flow": "1.0"
+}

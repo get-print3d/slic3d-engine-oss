@@ -1,0 +1,22 @@
+[package]
+name = "slic3r-core"
+description = "Rust port of libslic3r (OrcaSlicer): headless FDM slicing pipeline, mesh to layers to perimeters/infill/support to G-code and print statistics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+slic3r-clipper.workspace = true
+slic3r-admesh.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+boostvoronoi.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+
+[dev-dependencies]
+approx.workspace = true

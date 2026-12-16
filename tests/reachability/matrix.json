@@ -1,0 +1,1449 @@
+{
+  "_comment": [
+    "The reachability matrix: per feature, a profile overlay that turns it ON, a",
+    "control overlay that turns it OFF, a model that genuinely exercises it, and a",
+    "signature in the emitted G-code that separates the two.",
+    "",
+    "`base` names a trio under tests/fixtures/accuracy_validation/profiles. Those",
+    "files are pinned to the OrcaSlicer ground truth and are never edited: the runner",
+    "resolves each `inherits` chain the way pipeline::load_profile_chain does and",
+    "applies the overlays below to the flattened result, in a scratch directory.",
+    "",
+    "`model_note` is load-bearing. A MISSING result means one of three things -- the",
+    "feature does not run, the overlay does not enable it, or the model does not",
+    "exercise it -- and that line is what rules the third out.",
+    "",
+    "`control_note` appears where the control is not simply 'the feature off'. Two",
+    "cases pit one generator against another, because what is being measured is that",
+    "the style selector dispatches, not merely that something was emitted.",
+    "",
+    "`module` is where a contributor should start looking if the signature goes",
+    "absent. It is a pointer, not an accusation."
+  ],
+  "bases": {
+    "bbl_p1s_0.4": {
+      "machine": "machine/Bambu_Lab_P1S_0.4_nozzle.json",
+      "process": "process/0.20mm_Standard_BBL_X1C.json",
+      "filament": "filament/Generic_PLA.json"
+    },
+    "creality_ender3s1_0.4": {
+      "machine": "creality_machine/Creality_Ender3_S1_0.4_nozzle.json",
+      "process": "creality_process/0.20mm_Standard_Creality_Ender3S1.json",
+      "filament": "creality_filament/Generic_PLA.json"
+    }
+  },
+  "features": [
+    {
+      "id": "brim",
+      "title": "Brim is laid",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "A 20 mm cube has a flat first layer, so an outer brim always applies.",
+      "module": "brim.rs",
+      "on": {
+        "process": {
+          "brim_type": "outer_only",
+          "brim_width": "5"
+        }
+      },
+      "off": {
+        "process": {
+          "brim_type": "no_brim",
+          "brim_width": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Brim"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "skirt",
+      "title": "Skirt is laid",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "The skirt is drawn around the whole plate, so any model exercises it.",
+      "module": "gcode/export.rs (skirt emission)",
+      "on": {
+        "process": {
+          "skirt_loops": "3",
+          "skirt_distance": "3",
+          "brim_type": "no_brim"
+        }
+      },
+      "off": {
+        "process": {
+          "skirt_loops": "0",
+          "brim_type": "no_brim"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Skirt"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "support_classic",
+      "title": "Classic support is generated and extruded",
+      "base": "bbl_p1s_0.4",
+      "model": "M2_overhang_shelves.stl",
+      "model_note": "Stepped unsupported shelves; the case the accuracy corpus uses for supports.",
+      "module": "support/support_material.rs via print/mod.rs::object_generate_support_material",
+      "regression_for": "Both support generators were complete and tested while the pipeline step that calls them was a stub that only cleared the layers.",
+      "on": {
+        "process": {
+          "enable_support": "1",
+          "support_type": "normal(auto)",
+          "support_style": "grid"
+        }
+      },
+      "off": {
+        "process": {
+          "enable_support": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Support"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "support_base_connected",
+      "title": "Sparse support base is drawn as a connected ladder",
+      "base": "bbl_p1s_0.4",
+      "model": "M2_overhang_shelves.stl",
+      "model_note": "The accuracy corpus's support case; its base support is two rectangular islands per layer.",
+      "module": "fill/fill_base.rs::connect_base_support, reached from fill/fill_rectilinear.rs::FillSupportBase",
+      "regression_for": "connect_base_support was a documented stub that fell back to chain_polylines for the whole of wave 11: FillSupportBase produced the right rungs and nothing joined them, so M2-P5 and M3-P5 ran 22.7% and 26.5% short on support path. A stub returns rungs only, and rungs are all parallel.",
+      "on": {
+        "process": {
+          "enable_support": "1",
+          "support_type": "normal(auto)",
+          "support_style": "grid"
+        }
+      },
+      "off": {
+        "process": {
+          "enable_support": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_direction_share",
+          "role": "Support",
+          "angle_deg": 90
+        },
+        "on": "> 0.12",
+        "off": "== 0",
+        "note": "support_angle = 0, so the rungs run at 0 deg and everything at 90 deg is a connector jog, a boundary line's end, or a cap. The base flange is filled at 90 deg and on its own reaches 0.078 here, which is why the threshold is 0.12: it cannot be met unless the layers above the flange carry perpendicular material too. Measured 0.183 with connect_base_support ported, 0.169 in the OrcaSlicer 2.3.2 ground truth, 0.078 with the stub."
+      }
+    },
+    {
+      "id": "support_tree",
+      "title": "Tree support is generated and extruded",
+      "base": "bbl_p1s_0.4",
+      "model": "M2_overhang_shelves.stl",
+      "model_note": "Same shelves; tree support branches up to the same overhangs.",
+      "module": "support/tree_support.rs, support/tree_support_3d.rs",
+      "regression_for": "Both support generators were complete and tested while the pipeline step that calls them was a stub that only cleared the layers.",
+      "on": {
+        "process": {
+          "enable_support": "1",
+          "support_type": "tree(auto)",
+          "support_style": "organic"
+        }
+      },
+      "off": {
+        "process": {
+          "enable_support": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Support"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "support_style_dispatch",
+      "title": "support_style picks a different generator, not the same one twice",
+      "base": "bbl_p1s_0.4",
+      "model": "M2_overhang_shelves.stl",
+      "model_note": "Same shelves. The classic generator interpolates its own support-only Z levels between the object's; the organic generator synchronises with the object and produces none, so the count separates them.",
+      "control_note": "The control is the tree style, not supports off: what is measured is that the selector dispatches somewhere different, which a 'support exists' check cannot see.",
+      "module": "print/mod.rs::object_generate_support_material (style dispatch)",
+      "on": {
+        "process": {
+          "enable_support": "1",
+          "support_type": "normal(auto)",
+          "support_style": "grid"
+        }
+      },
+      "off": {
+        "process": {
+          "enable_support": "1",
+          "support_type": "tree(auto)",
+          "support_style": "organic"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "support_only_layers"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "ironing",
+      "title": "Ironing passes over top surfaces",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "The cube has a flat top surface, which is what ironing_type=top targets.",
+      "module": "fill/fill.rs (ironing surfaces), gcode/export.rs",
+      "on": {
+        "process": {
+          "ironing_type": "top"
+        }
+      },
+      "off": {
+        "process": {
+          "ironing_type": "no ironing"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Ironing"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "fuzzy_skin",
+      "title": "Fuzzy skin displaces the outer wall",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Straight cube walls: without fuzzing each wall is four long moves, so any jitter is unmistakable in the move count.",
+      "module": "perimeter_generator/ (fuzzy skin displacement)",
+      "on": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8"
+        }
+      },
+      "off": {
+        "process": {
+          "fuzzy_skin": "none"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Outer wall"
+        },
+        "ratio": "> 3"
+      }
+    },
+    {
+      "id": "fuzzy_skin_noise_perlin",
+      "title": "Perlin fuzzy skin noise reaches the outer wall",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Straight cube walls make each fuzzed point's displacement readable as an offset from the flat wall.",
+      "module": "perimeter_generator/libnoise.rs, via fuzzy_skin::NoiseModule",
+      "on": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "perlin"
+        }
+      },
+      "off": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "classic"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "cube_wall_fuzz",
+          "stat": "beyond"
+        },
+        "on": "> 0.005",
+        "off": "== 0"
+      },
+      "signature_note": "Octave sums exceed the thickness on about 2% of points (OrcaSlicer 2.3.2: 2.3%); classic never does."
+    },
+    {
+      "id": "fuzzy_skin_noise_billow",
+      "title": "Billow fuzzy skin noise reaches the outer wall",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Straight cube walls make each fuzzed point's displacement readable as an offset from the flat wall.",
+      "module": "perimeter_generator/libnoise.rs, via fuzzy_skin::NoiseModule",
+      "on": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "billow"
+        }
+      },
+      "off": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "classic"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "cube_wall_fuzz",
+          "stat": "beyond"
+        },
+        "on": "> 0.005",
+        "off": "== 0"
+      },
+      "signature_note": "Octave sums exceed the thickness on about 5% of points (OrcaSlicer 2.3.2: 5.2%); classic never does."
+    },
+    {
+      "id": "fuzzy_skin_noise_ridgedmulti",
+      "title": "RidgedMulti fuzzy skin noise reaches the outer wall",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Straight cube walls make each fuzzed point's displacement readable as an offset from the flat wall.",
+      "module": "perimeter_generator/libnoise.rs, via fuzzy_skin::NoiseModule",
+      "on": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "ridgedmulti"
+        }
+      },
+      "off": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "classic"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "cube_wall_fuzz",
+          "stat": "beyond"
+        },
+        "on": "> 0.003",
+        "off": "== 0"
+      },
+      "signature_note": "Ridge sums exceed the thickness on about 1% of points (OrcaSlicer 2.3.2: 1.1%); classic never does."
+    },
+    {
+      "id": "fuzzy_skin_noise_voronoi",
+      "title": "Voronoi fuzzy skin noise reaches the outer wall",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Straight cube walls make each fuzzed point's displacement readable as an offset from the flat wall.",
+      "module": "perimeter_generator/libnoise.rs, via fuzzy_skin::NoiseModule",
+      "on": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "voronoi"
+        }
+      },
+      "off": {
+        "process": {
+          "fuzzy_skin": "external",
+          "fuzzy_skin_thickness": "0.3",
+          "fuzzy_skin_point_distance": "0.8",
+          "fuzzy_skin_noise_type": "classic"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "cube_wall_fuzz",
+          "stat": "repeats"
+        },
+        "on": "> 0.1",
+        "off": "< 0.02"
+      },
+      "signature_note": "Cell-constant noise: about 19% of neighbours share an offset (OrcaSlicer 2.3.2: 19.3%); classic about 0.5%."
+    },
+    {
+      "id": "arc_fitting",
+      "title": "Arc fitting emits G2/G3",
+      "base": "bbl_p1s_0.4",
+      "model": "M4_thin_wall_cylinder.stl",
+      "model_note": "A cylinder is all curvature, so almost every wall move is arc-fittable.",
+      "module": "gcode/arc_fitter/",
+      "on": {
+        "process": {
+          "enable_arc_fitting": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "enable_arc_fitting": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "extruding_arc_moves"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      },
+      "signature_note": "Extruding G2/G3 only. The control still writes one non-extruding G3 per layer change (199 on this model): the spiral lift that z_hop_types = Auto Lift forces at every layer change (GCode.cpp:5211-5212, GCodeWriter::_spiral_travel_to_z). That is upstream behaviour independent of enable_arc_fitting; it read as 'Gap infill' only because a travel inherits the last ;TYPE: tag. See docs/REACHABILITY.md."
+    },
+    {
+      "id": "spiral_vase",
+      "title": "Spiral vase ramps Z continuously within a layer",
+      "base": "bbl_p1s_0.4",
+      "model": "M8_solid_vase_cylinder.stl",
+      "model_note": "The corpus's spiral-mode case (M8-P10): a single-wall cylinder with no top.",
+      "module": "gcode/spiral_vase.rs, wired from gcode/export.rs::post_process_layer",
+      "regression_for": "CoolingBuffer and SpiralVase were ported but never added to the export filter chain.",
+      "on": {
+        "process": {
+          "spiral_mode": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "spiral_mode": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "z_ramp_extruding_moves",
+          "role": "Outer wall"
+        },
+        "on": "> 1000",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "scarf_seam",
+      "title": "Scarf joint ramps Z across the seam",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Every layer of the cube closes one outer loop, so every layer offers a seam to slope.",
+      "module": "gcode/export.rs::extrude_loop (seam slope), perimeter_generator/",
+      "regression_for": "Twelve scarf-seam options parsed and validated with no consumer at all.",
+      "on": {
+        "process": {
+          "seam_slope_type": "all",
+          "seam_slope_start_height": "10%",
+          "seam_slope_steps": "10"
+        }
+      },
+      "off": {
+        "process": {
+          "seam_slope_type": "none"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "z_ramp_extruding_moves",
+          "role": "Outer wall"
+        },
+        "on": "> 100",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "infill_adaptive",
+      "title": "Adaptive cubic infill runs (octree line directions)",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "A solid 20 mm cube gives the octree several subdivision levels to work with.",
+      "control_note": "The control is the grid pattern, so the signature fails both if adaptive emits nothing and if it silently falls back to the rectilinear family.",
+      "module": "fill/fill_adaptive.rs and its caller in fill/fill.rs",
+      "regression_for": "FillAdaptive and Lightning were complete and tested against hand-built inputs the caller never built.",
+      "on": {
+        "process": {
+          "sparse_infill_pattern": "adaptivecubic",
+          "sparse_infill_density": "15%"
+        }
+      },
+      "off": {
+        "process": {
+          "sparse_infill_pattern": "grid",
+          "sparse_infill_density": "15%"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_direction_share",
+          "role": "Sparse infill",
+          "angle_deg": 60
+        },
+        "on": "> 0.15",
+        "off": "< 0.05"
+      },
+      "signature_note": "FillAdaptive lays its lines along the octree cube's face diagonals, which project to 60/120 degrees on the bed. The rectilinear family lays 0/45/90/135 and puts nothing in that band."
+    },
+    {
+      "id": "infill_lightning",
+      "title": "Lightning infill runs (support bunched under the top shells)",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "A tall solid cube with one top surface: lightning should fill the top third and leave the rest nearly empty.",
+      "control_note": "The control is the grid pattern, which spreads evenly and lands near the 0.3 the top-third share would give by construction.",
+      "module": "fill/fill_lightning.rs, fill/lightning/ and its caller in fill/fill.rs",
+      "regression_for": "FillAdaptive and Lightning were complete and tested against hand-built inputs the caller never built.",
+      "on": {
+        "process": {
+          "sparse_infill_pattern": "lightning",
+          "sparse_infill_density": "15%"
+        }
+      },
+      "off": {
+        "process": {
+          "sparse_infill_pattern": "grid",
+          "sparse_infill_density": "15%"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_top_layer_share",
+          "role": "Sparse infill",
+          "top_frac": 0.3
+        },
+        "on": "> 0.5",
+        "off": "< 0.4"
+      }
+    },
+    {
+      "id": "infill_concentric",
+      "title": "Concentric infill runs (contour-following runs, not short hatch)",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "A square cross-section makes concentric rings long and straight, so the median segment separates cleanly from hatch.",
+      "control_note": "The control is the grid pattern.",
+      "module": "fill/fill_concentric.rs and its caller in fill/fill.rs",
+      "on": {
+        "process": {
+          "sparse_infill_pattern": "concentric",
+          "sparse_infill_density": "15%"
+        }
+      },
+      "off": {
+        "process": {
+          "sparse_infill_pattern": "grid",
+          "sparse_infill_density": "15%"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_median_segment_mm",
+          "role": "Sparse infill"
+        },
+        "ratio": "> 2.5"
+      }
+    },
+    {
+      "id": "infill_locked_zag_lock_params",
+      "title": "Locked zag fills skin and skeleton at their own density, depth and width",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "A 20 mm cube's sparse core is wide enough for a 3 mm skin band around a skeleton core on every sparse layer.",
+      "control_note": "Both sides use `sparse_infill_pattern = lockedzag`; only the six lock options differ (the control leaves them at their defaults: 25% / 25%, depth 2 / lock 1, widths 100%). Before `FillLockedZag::fill_surface_extrusion` was ported the two sides were identical (13 999.13 mm of sparse infill each, ratio 1.0), because `LockRegionParam` was read by nothing.",
+      "module": "fill/fill_rectilinear.rs (`FillLockedZag::fill_surface_extrusion`, `fill_surface_locked_zag`), fill/fill.rs (`group_fills`)",
+      "regression_for": "skin_infill_density, skeleton_infill_density, skin_infill_depth, infill_lock_depth, skin_infill_line_width and skeleton_infill_line_width were parsed on every locked-zag slice and changed nothing, while option_audit.py counted them consumed.",
+      "on": {
+        "process": {
+          "sparse_infill_pattern": "lockedzag",
+          "skin_infill_density": "40%",
+          "skeleton_infill_density": "12%",
+          "skin_infill_depth": "3",
+          "infill_lock_depth": "1.5",
+          "skin_infill_line_width": "0.5",
+          "skeleton_infill_line_width": "0.45"
+        }
+      },
+      "off": {
+        "process": {
+          "sparse_infill_pattern": "lockedzag"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_path_mm",
+          "role": "Sparse infill"
+        },
+        "ratio": "> 1.2"
+      },
+      "signature_note": "OrcaSlicer 2.3.2 (tools/orca_oracle.py, this base and model) lays 28 793.21 mm of sparse infill with the `on` options and 20 617.12 mm with the control, ratio 1.397; the port reproduces both segment for segment."
+    },
+    {
+      "id": "infill_rotate_template_metalanguage",
+      "title": "A rotation-template metalanguage turns the sparse infill layer by layer",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Every sparse layer of the cube is a plain rectilinear hatch, so its direction is exactly the evaluated template angle plus the filler's constant rotation.",
+      "control_note": "The control is the same rectilinear pattern with no template: it alternates 45/135 degrees (with a little 0/90 from the connectors) and lays nothing at 15 degrees.",
+      "module": "fill/fill.rs (`calculate_infill_rotation_angle_for_object`, `FillContext::infill_rotation_angle`), print_object/generators.rs (`rotation_template_object`)",
+      "on": {
+        "process": {
+          "sparse_infill_pattern": "zig-zag",
+          "sparse_infill_rotate_template": "+15"
+        }
+      },
+      "off": {
+        "process": {
+          "sparse_infill_pattern": "zig-zag"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_direction_share",
+          "role": "Sparse infill",
+          "angle_deg": 15
+        },
+        "on": "> 0.03",
+        "off": "< 0.01"
+      },
+      "signature_note": "`+15` is metalanguage (a relative step of 15 degrees per layer), so the sparse infill cycles through twelve headings. OrcaSlicer 2.3.2 (tools/orca_oracle.py, this base and model): share at 15 degrees 0.060 with the template, 0.000 without. A plain list template such as `0,15,30` is not metalanguage and was already ported; it would not test this. The port reads 0.0596 on the `on` slice.",
+      "regression_for": "The evaluator was ported and oracle-tested in isolation while every caller still passed no layer stack, so a metalanguage template silently fell back to the fixed angle."
+    },
+    {
+      "id": "bridging",
+      "title": "Bridges are detected and printed at bridge_speed",
+      "base": "bbl_p1s_0.4",
+      "model": "M3_bridge_pillars.stl",
+      "model_note": "Two pillars with a span between them: the corpus's bridge case.",
+      "control_note": "The control is the profile's own bridge_speed (50 mm/s), not 'no bridging' -- a bridge cannot be switched off. The signature therefore proves both that the bridge role is detected and that bridge_speed reaches it.",
+      "module": "print_object/ (bridge detection), gcode/export.rs (role speed)",
+      "on": {
+        "process": {
+          "bridge_speed": [
+            "15",
+            "15"
+          ]
+        }
+      },
+      "off": {
+        "process": {
+          "bridge_speed": [
+            "50",
+            "50"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_feedrate_hits",
+          "role": "Bridge",
+          "mm_s": 15
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "overhang_speed",
+      "title": "Overhang speed buckets reach the overhang moves",
+      "base": "bbl_p1s_0.4",
+      "model": "M2_overhang_shelves.stl",
+      "model_note": "Stepped shelves produce genuine overhang-tagged wall moves; a cube produces none, and would read MISSING for an honest reason.",
+      "module": "gcode/export.rs (overhang speed), extrusion_processor/",
+      "on": {
+        "process": {
+          "enable_overhang_speed": "1",
+          "overhang_2_4_speed": "8",
+          "overhang_3_4_speed": "8",
+          "overhang_4_4_speed": "8"
+        }
+      },
+      "off": {
+        "process": {
+          "enable_overhang_speed": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_feedrate_hits",
+          "role": "Overhang wall",
+          "mm_s": 8
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "extra_perimeters_on_overhangs",
+      "title": "Overhanging walls get extra perimeters laid under them",
+      "base": "bbl_p1s_0.4",
+      "model": "M2_overhang_shelves.stl",
+      "model_note": "Stepped shelves overhang the layer below by most of a wall width, which is what `generate_extra_perimeters_over_overhangs` looks for. A cube has no unsupported wall anywhere and would read MISSING for an honest reason.",
+      "control_note": "The signature is a ratio because the control is not zero: 20 overhang-tagged moves (195.56 mm) survive with the feature off, from ordinary overhang *detection* on the shelf lips. What the feature adds is the extra loops themselves, 303 moves / 1457.79 mm, a 7.5x lift. Turning the feature on also empties the Bridge role here (302 moves -> 0): the extra perimeters consume the overhang area, so `apply_extra_perimeters` subtracts it from the fill surfaces and there is nothing left to bridge.",
+      "module": "perimeter_generator/mod.rs (`apply_extra_perimeters`, `generate_extra_perimeters_over_overhangs`), bridge_detector.rs (the skip test)",
+      "on": {
+        "process": {
+          "extra_perimeters_on_overhangs": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "extra_perimeters_on_overhangs": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_path_mm",
+          "role": "Overhang wall"
+        },
+        "ratio": "> 3"
+      },
+      "signature_note": "This case exists because the feature shipped reachable and wrong. Before `process_no_bridge` was finished, enabling it on M3_bridge_pillars smothered a bridgeable span in 203 overhang moves (801.84 mm) and emitted no bridge at all; the fix runs upstream's `detect_bridging_direction` skip test first, leaving 12 overhang moves and 44 real bridge moves. M3 is therefore no signature for this option -- with the skip working, on and off agree there. M2 is where the loops actually get laid."
+    },
+    {
+      "id": "reduce_infill_retraction",
+      "title": "Travels that stay inside the part skip their retraction",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any solid-ish part works: what the option needs is travels that begin and end inside one internal slice island, which sparse infill on a cube produces on every layer.",
+      "control_note": "The control is not zero and cannot be: the option only ever *removes* retractions, and the ones between islands, or after an external perimeter, stay. The count is the signature.",
+      "module": "gcode/retract_when_crossing_perimeters.rs, gcode/export.rs (`needs_retraction`)",
+      "on": {
+        "process": {
+          "reduce_infill_retraction": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "reduce_infill_retraction": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "retract_moves"
+        },
+        "ratio": "< 0.9"
+      },
+      "signature_note": "The option ships enabled in all 56 accuracy fixture profiles and was read by nothing, which is why the port's retraction count ran far above the oracle's. On this exact model and profile OrcaSlicer 2.3.2 emits 201 retractions; `gcode::export::tests::end_to_end::reduce_infill_retraction_skips_the_travels_that_stay_inside_the_part` pins that number. This row asks the weaker question the harness is for -- does the option reach the G-code at all -- so it does not have to be re-pinned when an unrelated travel change moves the count by one."
+    },
+    {
+      "id": "gap_fill_target",
+      "title": "Solid surfaces get their leftover gaps filled",
+      "base": "bbl_p1s_0.4",
+      "model": "M10_dome.stl",
+      "model_note": "A dome's solid shells are annuli whose width changes every layer, so the rectilinear filler always leaves a sliver the perimeters do not reach. It is also the corpus model whose *perimeter* gap fill is empty, which is what makes the control clean -- see below.",
+      "control_note": "The control is `nowhere`, the shipped default and what all 56 ground-truth files were captured with, so the accuracy corpus can say nothing about this option either way. On most models the control is not zero: the perimeter generator makes its own gap fill, which this option does not touch (upstream's own tooltip says so), and on M5 that floor is 938 mm against 996 mm with the option on -- a 6% lift, too thin for a gate. The dome emits no perimeter gap fill at all, so here the control really is zero and the signature can be absolute.",
+      "module": "fill/fill_base.rs (`Fill::create_gap_fill`), fill/variable_width.rs",
+      "on": {
+        "process": {
+          "gap_fill_target": "everywhere"
+        }
+      },
+      "off": {
+        "process": {
+          "gap_fill_target": "nowhere"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_path_mm",
+          "role": "Gap infill"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "cooling_fan_speed",
+      "title": "The configured fan speed reaches M106",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model; the fan is set per layer regardless of geometry.",
+      "module": "gcode/cooling_buffer.rs, wired from gcode/export.rs::post_process_layer",
+      "regression_for": "CoolingBuffer and SpiralVase were ported but never added to the export filter chain.",
+      "on": {
+        "filament": {
+          "fan_min_speed": [
+            "20"
+          ],
+          "fan_max_speed": [
+            "100"
+          ],
+          "fan_cooling_layer_time": [
+            "1"
+          ]
+        }
+      },
+      "off": {
+        "filament": {
+          "fan_min_speed": [
+            "100"
+          ],
+          "fan_max_speed": [
+            "100"
+          ],
+          "fan_cooling_layer_time": [
+            "1"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "fan_speed_hits",
+          "percent": 20
+        },
+        "on": "> 0",
+        "off": "== 0"
+      },
+      "signature_note": "M106 S is the 0-255 scale, so the configured 20% lands at 51. Counting hits at one configured value rather than taking a min or a max is deliberate: the overhang and bridge fan overrides drive the fan to 255 on some layers whatever the base speed is, which masks both extremes. Only fan commands inside slicer-tagged G-code count; the machine preamble sets the fan too."
+    },
+    {
+      "id": "cooling_slowdown",
+      "title": "Short layers are slowed down to the cooling time",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "A 20 mm cube layer prints in about 5 s, well under the 30 s the overlay asks for, so every layer must be slowed.",
+      "module": "gcode/cooling_buffer.rs, wired from gcode/export.rs::post_process_layer",
+      "regression_for": "CoolingBuffer and SpiralVase were ported but never added to the export filter chain.",
+      "on": {
+        "filament": {
+          "slow_down_for_layer_cooling": [
+            "1"
+          ],
+          "slow_down_layer_time": [
+            "30"
+          ],
+          "slow_down_min_speed": [
+            "20"
+          ]
+        }
+      },
+      "off": {
+        "filament": {
+          "slow_down_for_layer_cooling": [
+            "0"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_min_feedrate",
+          "role": "Sparse infill"
+        },
+        "on": "< 30",
+        "off": "> 100"
+      }
+    },
+    {
+      "id": "pressure_equalizer",
+      "title": "The pressure equalizer re-rates the extrusion stream",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model with a mix of long and short extrusions; the cube's infill provides both.",
+      "module": "gcode/pressure_equalizer.rs, wired from gcode/export.rs::post_process_layer",
+      "regression_for": "The pressure equalizer sits downstream of the filters that were never wired, so it was inert in production while passing its own tests.",
+      "on": {
+        "process": {
+          "max_volumetric_extrusion_rate_slope": "1.8"
+        }
+      },
+      "off": {
+        "process": {
+          "max_volumetric_extrusion_rate_slope": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "body_bare_feedrates",
+          "multiple_of": 60
+        },
+        "ratio": "> 3"
+      },
+      "signature_note": "Limiting the volumetric rate slope means re-commanding the feedrate part way along an extrusion run, which lands as a bare `G1 F` line between extrusions. The equalizer computes that feedrate in whole mm/s, so its lines are exact multiples of 60 mm/min, where the exporter's own role speeds come out fractional (`G1 F9711.569`). This row used to count *all* bare `G1 F` lines, and that stopped discriminating when `gcode/cooling_buffer.rs` began eliminating redundant `F` words the way upstream always had: most of the equalizer's lines repeat the running feedrate and are now collapsed, taking the raw count from 932/333 down to 409/333. The old ratio was measuring our duplicate-`F` defect, not the equalizer. Counting only the whole-mm/s ones gives 87 on against 8 off."
+    },
+    {
+      "id": "wipe",
+      "title": "Wipe-on-retract runs",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model that retracts; the cube retracts hundreds of times.",
+      "module": "gcode/wipe.rs",
+      "on": {
+        "machine": {
+          "wipe": [
+            "1",
+            "1"
+          ],
+          "wipe_distance": [
+            "2",
+            "2"
+          ]
+        }
+      },
+      "off": {
+        "machine": {
+          "wipe": [
+            "0",
+            "0"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "wipe_blocks"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "retraction_override",
+      "title": "The filament's retraction override beats the printer's",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model that retracts. The printer profile asks for 0.8 mm; the filament overlay asks for 2.0.",
+      "module": "print/apply.rs::compute_filament_override_value",
+      "on": {
+        "filament": {
+          "filament_retraction_length": [
+            "2"
+          ]
+        }
+      },
+      "off": {
+        "filament": {
+          "filament_retraction_length": [
+            "nil"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "max_retract_mm"
+        },
+        "on": "> 1.5",
+        "off": "< 1.0"
+      },
+      "signature_note": "This whole family is invisible to tools/option_audit.py, which reports zero references whether it is wired or not (the keys are reached by iterating extruder_retract_keys()). It is that tool's worst blind spot and this is the direct check."
+    },
+    {
+      "id": "seam_position_back",
+      "title": "seam_position = back puts the seam at the back",
+      "base": "bbl_p1s_0.4",
+      "model": "M4_thin_wall_cylinder.stl",
+      "model_note": "A cylinder has no corner for the seam to prefer, so where the seam lands is the placer's decision and nothing else's. On a cube every mode lands on a corner and the signature reads 1.0 either way -- that was the first thing tried, and it is exactly the worthless signature this harness is built to reject.",
+      "control_note": "The control is seam_position=aligned, which on this model puts no loop start in the rear band at all.",
+      "module": "gcode/seam_placer/",
+      "on": {
+        "process": {
+          "seam_position": "back"
+        }
+      },
+      "off": {
+        "process": {
+          "seam_position": "aligned"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "seam_rear_fraction",
+          "role": "Outer wall"
+        },
+        "on": "> 0.9",
+        "off": "< 0.1"
+      }
+    },
+    {
+      "id": "seam_position_random",
+      "title": "seam_position = random scatters the seam",
+      "base": "bbl_p1s_0.4",
+      "model": "M4_thin_wall_cylinder.stl",
+      "model_note": "Same cylinder. Scattering puts roughly a tenth of the loop starts in the rear band by chance; aligned puts none there.",
+      "control_note": "The control is seam_position=aligned.",
+      "module": "gcode/seam_placer/",
+      "on": {
+        "process": {
+          "seam_position": "random"
+        }
+      },
+      "off": {
+        "process": {
+          "seam_position": "aligned"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "seam_rear_fraction",
+          "role": "Outer wall"
+        },
+        "on": "> 0.05",
+        "off": "< 0.01"
+      }
+    },
+    {
+      "id": "pressure_advance",
+      "title": "Pressure advance emits M900",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model; M900 is written once in the preamble on a single-extruder print, or not at all.",
+      "module": "gcode/export.rs::set_extruder / _do_export",
+      "regression_for": "Pressure advance is emitted only from a branch _do_export makes structurally unreachable on a single-extruder print; its test drove the function directly.",
+      "on": {
+        "filament": {
+          "enable_pressure_advance": [
+            "1"
+          ],
+          "pressure_advance": [
+            "0.045"
+          ]
+        }
+      },
+      "off": {
+        "filament": {
+          "enable_pressure_advance": [
+            "0"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "m900_lines"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "flow_ratios",
+      "title": "set_other_flow_ratios scales the role's extrusion",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Every layer of a cube has an outer wall, so the outer-wall E total is large and stable.",
+      "module": "gcode/export.rs (`mm3_per_mm_effective`, `e_per_mm`)",
+      "control_note": "The control keeps `outer_wall_flow_ratio = 0.5` and turns only the master gate off, so the row proves the gate as well as the ratio. It is a ratio because the control's outer-wall E cannot be zero; the path length is identical on both sides (7826.48 mm), so the ratio is the flow multiplier and nothing else.",
+      "on": {
+        "process": {
+          "set_other_flow_ratios": "1",
+          "outer_wall_flow_ratio": "0.5"
+        }
+      },
+      "off": {
+        "process": {
+          "set_other_flow_ratios": "0",
+          "outer_wall_flow_ratio": "0.5"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_e_mm",
+          "role": "Outer wall"
+        },
+        "ratio": "< 0.6"
+      }
+    },
+    {
+      "id": "role_jerk",
+      "title": "A per-role jerk reaches the emitted jerk command",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model with outer walls. `default_jerk` is 0 in every fixture profile, which gates the whole ladder off, so both halves set it to 9.",
+      "module": "gcode/export.rs (`jerk_for`)",
+      "on": {
+        "process": {
+          "default_jerk": "9",
+          "outer_wall_jerk": "4"
+        }
+      },
+      "off": {
+        "process": {
+          "default_jerk": "9",
+          "outer_wall_jerk": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "body_line_matches",
+          "pattern": "^M205 X4 Y4( |;|$)"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "resonance_avoidance",
+      "title": "Resonance avoidance clamps outer walls inside its band",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Outer walls on every layer. The band's top is raised to 400 mm/s because the profile's outer-wall speed is above the 120 mm/s default, which would exempt every wall.",
+      "module": "gcode/export.rs (`speed_for_given`)",
+      "on": {
+        "process": {
+          "resonance_avoidance": "1",
+          "min_resonance_avoidance_speed": "23",
+          "max_resonance_avoidance_speed": "400"
+        }
+      },
+      "off": {
+        "process": {
+          "resonance_avoidance": "0",
+          "min_resonance_avoidance_speed": "23",
+          "max_resonance_avoidance_speed": "400"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_feedrate_hits",
+          "role": "Outer wall",
+          "mm_s": 23
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "wipe_before_external_loop",
+      "title": "The nozzle steps inside before an outer wall's seam",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "The cube has two walls, so the de-retraction point finds the neighbouring inner wall the feature requires; a single-wall model would read MISSING honestly.",
+      "module": "gcode/export.rs (`wipe_before_external_loop_move`)",
+      "on": {
+        "process": {
+          "wipe_before_external_loop": "1",
+          "gcode_comments": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "wipe_before_external_loop": "0",
+          "gcode_comments": "1"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "body_line_matches",
+          "pattern": "move inwards before retraction/seam"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      },
+      "signature_note": "The move is a dry `G1 X.. Y..` indistinguishable from a travel without its comment, so both halves turn `gcode_comments` on and the signature reads upstream's own description string."
+    },
+    {
+      "id": "small_area_infill_flow_compensation",
+      "title": "Short solid-infill moves are under-extruded by the SAFC curve",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "The cube's top and bottom shells are line-pattern hatches (`_needSAFC` accepts only rectilinear, aligned rectilinear, monotonic and monotonic line), and the short connecting moves between hatch lines fall inside the default model's 10 mm range.",
+      "module": "gcode/small_area_infill_flow_compensator.rs, gcode/export.rs (`small_area_flow_compensation`)",
+      "on": {
+        "process": {
+          "small_area_infill_flow_compensation": "1",
+          "gcode_comments": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "small_area_infill_flow_compensation": "0",
+          "gcode_comments": "1"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "body_line_matches",
+          "pattern": "Old Flow Value"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      },
+      "signature_note": "Upstream appends ` | Old Flow Value: ...` to the move's comment whenever the compensator changed dE and `gcode_comments` is on, so the string is an absolute fingerprint."
+    },
+    {
+      "id": "single_loop_draft_shield",
+      "title": "A single-loop draft shield lays one skirt loop above the first layer",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "The skirt surrounds the whole plate; a draft shield carries it to the top of the cube.",
+      "module": "gcode/export.rs (`generate_skirt`)",
+      "control_note": "The control is the same three-loop draft shield with every loop kept, so it is not zero. The loop kept is `loops.second - 1`, the innermost and shortest (`Print::_make_skirt` reverses the loops so the outermost prints first), and layer 0 keeps all three on both halves, so the ratio sits near, not at, 1/3: 10210 mm against 30865 mm.",
+      "on": {
+        "process": {
+          "skirt_loops": "3",
+          "skirt_distance": "3",
+          "brim_type": "no_brim",
+          "draft_shield": "enabled",
+          "single_loop_draft_shield": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "skirt_loops": "3",
+          "skirt_distance": "3",
+          "brim_type": "no_brim",
+          "draft_shield": "enabled",
+          "single_loop_draft_shield": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_path_mm",
+          "role": "Skirt"
+        },
+        "ratio": "< 0.5"
+      }
+    },
+    {
+      "id": "small_perimeter_threshold",
+      "title": "Loops under the threshold radius take small_perimeter_speed",
+      "base": "bbl_p1s_0.4",
+      "model": "M4_thin_wall_cylinder.stl",
+      "model_note": "The cylinder's walls are circles of about 15 mm radius, so a 20 mm threshold catches them; the cube's 80 mm walls would need an absurd threshold.",
+      "module": "gcode/export.rs (`extrude_loop_ex`)",
+      "on": {
+        "process": {
+          "small_perimeter_threshold": "20",
+          "small_perimeter_speed": "17"
+        }
+      },
+      "off": {
+        "process": {
+          "small_perimeter_threshold": "0",
+          "small_perimeter_speed": "17"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_feedrate_hits",
+          "role": "Outer wall",
+          "mm_s": 17
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "printer_structure_i3",
+      "title": "An i3 printer retracts between walls and infill on every layer",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model whose layers have both walls and infill. `retraction_minimum_travel` is raised on both halves so the ordinary travel retraction between the walls and the infill goes away and only the i3 timelapse stop is left.",
+      "module": "gcode/export.rs (`process_layer`, the timelapse stop)",
+      "control_note": "A ratio, because layer-change and crossing retractions remain on both halves: 510 on the i3 slice against 311 on the core-XY one. Without the raised minimum travel the ratio collapses to 510/508, since the travel into the infill then retracts anyway.",
+      "on": {
+        "machine": {
+          "printer_structure": "i3",
+          "retraction_minimum_travel": [
+            "1000"
+          ]
+        }
+      },
+      "off": {
+        "machine": {
+          "printer_structure": "corexy",
+          "retraction_minimum_travel": [
+            "1000"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "retract_moves"
+        },
+        "ratio": "> 1.3"
+      }
+    },
+    {
+      "id": "timelapse_template",
+      "title": "A Bambu Lab print stops for a timelapse frame on every layer",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model; the stop is per layer and does not depend on geometry.",
+      "module": "gcode/export.rs (`insert_timelapse_gcode`)",
+      "control_note": "The switch is the template itself. The P1S profile ships a non-empty `time_lapse_gcode`, so the OFF half blanks it; everything else about the stop -- the retraction that precedes it -- is unchanged, which is why the signature counts the template's own `; SKIPTYPE:` line rather than retractions. `TimelapsePosPicker` is not ported, so `timelapse_pos_x`/`timelapse_pos_y`/`has_timelapse_safe_pos` render as 0/0/false; no profile in the fixtures reads them.",
+      "on": {
+        "machine": {}
+      },
+      "off": {
+        "machine": {
+          "time_lapse_gcode": ""
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "raw_line_matches",
+          "pattern": "^; SKIPTYPE: timelapse$"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "second_layer_nozzle_temperature",
+      "title": "The nozzle leaves the initial-layer temperature at the second layer",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "model_note": "Any model with more than one layer.",
+      "module": "gcode/export.rs (`process_layer`, the `!first_layer && !m_second_layer_things_done` block)",
+      "control_note": "The OFF half makes the two temperatures equal, which is upstream's own guard (`temperature != nozzle_temperature_initial_layer`) and is the case every fixture profile is in -- which is why the whole block was invisible on the 56-case corpus. Checked against OrcaSlicer 2.3.2 itself with `tools/orca_oracle.py --set filament:nozzle_temperature=215 --set filament:nozzle_temperature_initial_layer=240`: it emits the same single line in the same place.",
+      "on": {
+        "filament": {
+          "nozzle_temperature": [
+            "215"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "240"
+          ]
+        }
+      },
+      "off": {
+        "filament": {
+          "nozzle_temperature": [
+            "240"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "240"
+          ]
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "raw_line_matches",
+          "pattern": "^M104 S215 ; set nozzle temperature$"
+        },
+        "on": "== 1",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "wipe_tower_bbl",
+      "title": "A two-filament Bambu Lab print lays its purge on the prime tower",
+      "base": "bbl_p1s_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "extra_models": [
+        "M1_calibration_cube_20mm.stl"
+      ],
+      "extra_filaments": 1,
+      "cli_args": [
+        "--object-filament",
+        "1",
+        "--object-filament",
+        "2",
+        "--object-position",
+        "117,128",
+        "--object-position",
+        "139,128",
+        "--set",
+        "filament_colour=#F2754E;#FF0000",
+        "--set",
+        "flush_volumes_matrix=0,64,120,0",
+        "--set",
+        "flush_multiplier=1",
+        "--set",
+        "wipe_tower_x=165",
+        "--set",
+        "wipe_tower_y=239.357"
+      ],
+      "model_note": "Two cubes, one per filament, so every layer changes filament once: the case of tests/fixtures/wipe_tower/two_cubes_P1S_PLA_PLA_prime_tower.gcode.",
+      "module": "gcode/export/wipe_tower_integration.rs (`append_tcr`), print/wipe_tower.rs, gcode/wipe_tower.rs",
+      "control_note": "The control changes filament exactly as often, through `set_extruder` and the printer's purge chute, with no tower to lay anything on.",
+      "on": {
+        "process": {
+          "enable_prime_tower": "1"
+        }
+      },
+      "off": {
+        "process": {
+          "enable_prime_tower": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Prime tower"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    },
+    {
+      "id": "wipe_tower2_semm",
+      "title": "A two-filament single-extruder multi-material print rams and purges on the Prusa-style tower",
+      "base": "creality_ender3s1_0.4",
+      "model": "M1_calibration_cube_20mm.stl",
+      "extra_models": [
+        "M1_calibration_cube_20mm.stl"
+      ],
+      "extra_filaments": 1,
+      "cli_args": [
+        "--object-filament",
+        "1",
+        "--object-filament",
+        "2",
+        "--object-position",
+        "110,121",
+        "--object-position",
+        "110,99",
+        "--set",
+        "filament_colour=#F2754E;#FF0000",
+        "--set",
+        "flush_volumes_matrix=0,32,88,0",
+        "--set",
+        "flush_multiplier=1",
+        "--set",
+        "wipe_tower_x=61",
+        "--set",
+        "wipe_tower_y=205.632"
+      ],
+      "model_note": "Two cubes, one per filament: the case of tests/fixtures/wipe_tower/two_cubes_Ender3S1_semm_PLA_PLA_prime_tower.gcode. Not a Bambu Lab printer, so `WipeTower2` builds the tower.",
+      "module": "gcode/export/wipe_tower_integration.rs (`append_tcr2`), print/wipe_tower.rs, gcode/wipe_tower2.rs",
+      "control_note": "The control is the same single-extruder multi-material machine without a tower: the tool changes remain, the ramming and the purge block do not.",
+      "on": {
+        "machine": {
+          "single_extruder_multi_material": "1"
+        },
+        "process": {
+          "enable_prime_tower": "1"
+        }
+      },
+      "off": {
+        "machine": {
+          "single_extruder_multi_material": "1"
+        },
+        "process": {
+          "enable_prime_tower": "0"
+        }
+      },
+      "signature": {
+        "metric": {
+          "name": "role_moves",
+          "role": "Prime tower"
+        },
+        "on": "> 0",
+        "off": "== 0"
+      }
+    }
+  ]
+}

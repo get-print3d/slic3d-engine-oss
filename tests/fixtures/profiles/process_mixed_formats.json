@@ -1,0 +1,47 @@
+{
+  "name": "Stage 0 Mixed Process",
+  "layer_height": "0.2",
+  "initial_layer_print_height": 0.2,
+  "wall_loops": "2",
+  "outer_wall_line_width": "0.42",
+  "inner_wall_line_width": 0.45,
+  "top_shell_layers": "3",
+  "bottom_shell_layers": 3,
+  "sparse_infill_density": "15%",
+  "sparse_infill_pattern": "crosshatch",
+  "sparse_infill_line_width": 0.45,
+  "outer_wall_speed": [
+    "120"
+  ],
+  "inner_wall_speed": 150,
+  "sparse_infill_speed": "250",
+  "internal_solid_infill_speed": [
+    "150"
+  ],
+  "top_surface_speed": "200",
+  "support_speed": [
+    "150"
+  ],
+  "travel_speed": 500,
+  "initial_layer_speed": "30",
+  "initial_layer_infill_speed": [
+    "60"
+  ],
+  "bridge_speed": "50",
+  "gap_infill_speed": [
+    "50"
+  ],
+  "default_acceleration": "10000",
+  "outer_wall_acceleration": [
+    "5000"
+  ],
+  "inner_wall_acceleration": "5000",
+  "sparse_infill_acceleration": 10000,
+  "travel_acceleration": [
+    "10000"
+  ],
+  "initial_layer_acceleration": "500",
+  "top_surface_acceleration": [
+    "2000"
+  ]
+}

@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # A config option that parses, validates and is then read by nothing produces
+  # output that silently discards the user's setting. This fails the build when
+  # the set of such options differs from the accepted baseline in either
+  # direction: a new one appears, or a baselined one is finally wired and the
+  # debt was not shrunk. Needs no toolchain and no submodule, so it runs first
+  # and reports in seconds. See docs/OPTIONS.md.
+  config-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: unread config options match the baseline
+        run: python tools/option_audit.py --quiet
+
+  # A subsystem can be ported, unit-tested and merged without ever running: the
+  # test is the one caller guaranteed to exist. This slices real models through
+  # the release CLI with a profile that enables each feature and a control that
+  # disables it, then fails when a feature's fingerprint in the emitted G-code
+  # appears or disappears against the checked-in expected state. The audit above
+  # cannot see this class of bug -- it reported every one of the five subsystems
+  # that shipped unreachable as "consumed". See docs/REACHABILITY.md.
+  reachability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: dtolnay/rust-toolchain@1.97.1
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: enabled features leave evidence in the G-code
+        run: python tests/reachability/run_reachability.py
+
+  # The other side of the same coin. `reachability` proves a feature ran by
+  # looking for its fingerprint in the G-code, one feature at a time, and can
+  # only ask about features someone thought to list. This asks the complement
+  # and needs no list: take the set of functions the test suite executes and
+  # the set the real `slic3d` CLI executes over the model/profile corpus, and
+  # fail when a module is in the first and not the second. That difference is
+  # the "ported, green, never runs" class by construction. See docs/COVERAGE.md.
+  #
+  # Cost is the instrumented build plus the unit tests. The slices themselves
+  # are ~3 s each, so the whole 55-case corpus adds ~3 min and CI runs all of
+  # it: a subset narrows P, which would report modules as dead that the subset
+  # merely does not exercise. `--quick` exists for a local smoke check and says
+  # so by downgrading that half of the gate to a warning.
+  #
+  # tests/reachability/matrix.json is deliberately NOT folded in here. Those
+  # cases widen P, which can only help, but the baseline would then depend on a
+  # file this gate does not own. Use --with-reachability when investigating.
+  coverage-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: dtolnay/rust-toolchain@1.97.1
+        with:
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: llvm-cov
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.9.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: modules the tests reach and no slice does
+        run: python tools/coverage_diff.py --quiet
+      - name: keep the raw coverage exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-diff
+          path: target/coverage-diff/*.json
+          if-no-files-found: ignore
+
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: dtolnay/rust-toolchain@1.97.1
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: build
+        run: cargo build --workspace --release
+      - name: test
+        run: cargo test --workspace --release

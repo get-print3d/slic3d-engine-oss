@@ -1,0 +1,6 @@
+{
+    "type": "process",
+    "name": "P3 High Infill 50%",
+    "inherits": "0.20mm_Standard_BBL_X1C",
+    "sparse_infill_density": "50%"
+}

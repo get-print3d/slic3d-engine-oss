@@ -1,0 +1,19 @@
+[package]
+name = "slic3d"
+description = "Headless slicer CLI, drop-in for the C++ slic3d wrapper: --stl --machine --process --filament --json-output [--output]"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "slic3d"
+path = "src/main.rs"
+
+[dependencies]
+slic3r-core.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,12 @@
+{
+  "case_id": "M5-P1",
+  "filament_density": 1.24,
+  "filament_used_cm3": 9.67,
+  "filament_used_g": 11.99,
+  "filament_used_mm": 4020.86,
+  "layer_count": 125,
+  "oracle_source": "OrcaSlicer",
+  "oracle_type": "external",
+  "print_time_seconds": 1359.0,
+  "time_source": "model_time"
+}

@@ -1,0 +1,13 @@
+[package]
+name = "slic3r-clipper"
+description = "Rust port of Clipper 6.4.2 (Angus Johnson) as vendored and modified in OrcaSlicer/libslic3r, including the Z-coordinate (ClipperLib_Z) variant"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "BSL-1.0"
+repository.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+approx.workspace = true

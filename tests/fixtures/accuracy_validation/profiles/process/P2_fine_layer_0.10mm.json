@@ -1,0 +1,7 @@
+{
+    "type": "process",
+    "name": "P2 Fine Layer 0.10mm",
+    "inherits": "0.20mm_Standard_BBL_X1C",
+    "layer_height": "0.10",
+    "initial_layer_print_height": "0.10"
+}

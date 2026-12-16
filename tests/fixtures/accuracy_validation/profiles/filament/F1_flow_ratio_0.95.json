@@ -1,0 +1,8 @@
+{
+    "type": "filament",
+    "name": "F1 FlowRatio 0.95 @P1S",
+    "inherits": "Generic_PLA",
+    "filament_flow_ratio": [
+        "0.95"
+    ]
+}

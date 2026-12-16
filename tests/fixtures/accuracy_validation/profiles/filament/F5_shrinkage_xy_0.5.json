@@ -1,0 +1,12 @@
+{
+    "type": "filament",
+    "name": "F5 ShrinkageXY 0.5 @P1S",
+    "inherits": "Generic_PLA",
+    "_comment_QUO-149": "Despite its name this preset sets NO shrinkage, and the ground truth proves it: M1_F5's footer reads `filament_shrink = 100%`. Until 2026-10-12 the override was spelled `filament_shrinkage_compensation_xy`, which does not exist in OrcaSlicer 2.3.2 -- the XY key is `filament_shrink` (PrintConfig.cpp:2479, label 'Shrinkage (XY)'); only the Z key is called `filament_shrinkage_compensation_z`. OrcaSlicer dropped the unknown key on load, so the capture is a no-shrinkage slice and M1-F5 is the F-series control, not a shrinkage case. Both values are pinned to 100% here so the fixture states what the oracle ran and footer_parity.py catches any drift. Do NOT raise either one without new ground truth: see tests/acceptance/README.md, 'Shrinkage (F5) is not reachable from the oracle' -- the 2.3.2 headless CLI never applies the compensation, so orca_oracle cannot produce a shrinkage case.",
+    "filament_shrink": [
+        "100%"
+    ],
+    "filament_shrinkage_compensation_z": [
+        "100%"
+    ]
+}

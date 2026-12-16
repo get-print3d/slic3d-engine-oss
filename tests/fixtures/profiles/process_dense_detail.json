@@ -1,0 +1,47 @@
+{
+  "name": "Stage 0 Dense Detail Process",
+  "layer_height": "0.12",
+  "initial_layer_print_height": 0.16,
+  "wall_loops": "4",
+  "outer_wall_line_width": "0.42",
+  "inner_wall_line_width": 0.42,
+  "top_shell_layers": "5",
+  "bottom_shell_layers": 5,
+  "sparse_infill_density": "85%",
+  "sparse_infill_pattern": "crosshatch",
+  "sparse_infill_line_width": 0.42,
+  "outer_wall_speed": [
+    "80"
+  ],
+  "inner_wall_speed": 110,
+  "sparse_infill_speed": "150",
+  "internal_solid_infill_speed": [
+    "120"
+  ],
+  "top_surface_speed": "90",
+  "support_speed": [
+    "110"
+  ],
+  "travel_speed": 300,
+  "initial_layer_speed": "20",
+  "initial_layer_infill_speed": [
+    "35"
+  ],
+  "bridge_speed": "35",
+  "gap_infill_speed": [
+    "40"
+  ],
+  "default_acceleration": "4000",
+  "outer_wall_acceleration": [
+    "2000"
+  ],
+  "inner_wall_acceleration": "2500",
+  "sparse_infill_acceleration": 3000,
+  "travel_acceleration": [
+    "4500"
+  ],
+  "initial_layer_acceleration": "300",
+  "top_surface_acceleration": [
+    "1200"
+  ]
+}

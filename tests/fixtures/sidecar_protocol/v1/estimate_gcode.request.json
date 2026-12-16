@@ -1,0 +1,10 @@
+{
+  "protocol_version": 1,
+  "operation": "estimate_gcode",
+  "backend": "rust",
+  "input": {
+    "gcode_path": "/workspace/tests/fixtures/gcode/sample_moves.gcode",
+    "machine_profile_path": "/workspace/tests/fixtures/profiles/machine_mixed_formats.json",
+    "filament_profile_path": "/workspace/tests/fixtures/profiles/filament_mixed_formats.json"
+  }
+}

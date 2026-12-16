@@ -1,0 +1,12 @@
+/target
+**/target
+*.gcode
+!tests/fixtures/**/*.gcode
+/out
+*.log
+.DS_Store
+
+# accuracy harness scratch (regenerate with tests/acceptance/run_accuracy.py)
+/tests/acceptance/output/
+__pycache__/
+/target-*/

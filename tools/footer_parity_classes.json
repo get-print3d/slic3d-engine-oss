@@ -1,0 +1,36 @@
+{
+ "classes": [
+  {
+   "key": "wipe_tower_y",
+   "kind": "value",
+   "class": "engine: nothing passes Print::set_plate_index(), so the plate is 0",
+   "why": "First of the two lines append_full_config writes for wipe_tower_x / wipe_tower_y is get_at(plate_index) (GCode.cpp:5150-5152). The oracle projects each carry a value per plate and were captured on a later plate, so plate 0 prints the wrong element on these 24 cases. The second line, the full serialization, matches, and wipe_tower_x matches on both lines because every case's x is constant across plates. Print now carries the index for real -- PrintBase::m_plate_index ported as Print::plate_index with set_plate_index (print/mod.rs, print/wipe_tower.rs), covered by print::wipe_tower_tests::the_plate_index_selects_the_plate_s_wipe_tower_offset -- but nothing outside the tests calls the setter, so it is still 0 on every slice. What is needed on the harness side is already on hand: each case in orca_manifest.json carries a plate_index, derived from its own footer (the index whose element equals the scalar the oracle printed) and validated by footer_parity.py --check. The index is not uniquely determined -- 242.357 sits at 1, 3 and 4 on 18 of the 24 cases -- but it does not have to be: the wipe tower is never printed in these single-filament cases, so the footer echo is the only observable and any index selecting the right element is equivalent to the true one. Closing the row now needs only the plumbing: a plate_index on pipeline::Request, one print.set_plate_index(..) before apply in pipeline.rs, a --plate-index flag on the slic3d CLI, and acceptance_runner.py passing the manifest's value.",
+   "cases": [
+    "M1-P17",
+    "M1-P18",
+    "M1-P19",
+    "M1-P20",
+    "M1-P21",
+    "M10-P1",
+    "M10-P13",
+    "M10-P14",
+    "M10-P15",
+    "M12-P1",
+    "M2-P4",
+    "M3-P4",
+    "M4-P4",
+    "M5-P19",
+    "M5-P21",
+    "M5-P4",
+    "M7-P1",
+    "M7-P8",
+    "M7-P9",
+    "M8-P1",
+    "M8-P10",
+    "M9-P1",
+    "M9-P11",
+    "M9-P12"
+   ]
+  }
+ ]
+}

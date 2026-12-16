@@ -1,0 +1,8 @@
+[toolchain]
+# Pinned, not "stable": CI installs whatever stable is on the day, so a new
+# clippy lint fails an unrelated push -- which is exactly how the first Linux CI
+# run broke (clippy 1.99 raising needless_late_init on faithfully-ported Clipper
+# control flow that 1.97 accepts). A fidelity port wants a reproducible
+# toolchain; bump this deliberately, with the lint fallout in the same commit.
+channel = "1.97.1"
+components = ["clippy", "rustfmt"]

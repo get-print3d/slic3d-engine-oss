@@ -1,0 +1,11 @@
+# Cap build parallelism.
+#
+# Several porting agents run against this checkout concurrently, and each one
+# invokes cargo. Left at the default, every invocation would fan out to all 24
+# logical CPUs, so three agents could spawn ~72 rustc processes at once and
+# exhaust memory (this box has 32 GB). Four jobs per invocation keeps three
+# concurrent agents inside ~12 cores and a few GB, leaving the machine usable.
+#
+# Raise this for a solo session if you want the cores back.
+[build]
+jobs = 4

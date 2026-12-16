@@ -1,0 +1,7 @@
+{
+    "type": "process",
+    "name": "P5 With Supports",
+    "inherits": "0.20mm_Standard_BBL_X1C",
+    "enable_support": "1",
+    "support_type": "normal(auto)"
+}

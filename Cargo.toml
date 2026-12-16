@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/slic3r-clipper",
+    "crates/slic3r-admesh",
+    "crates/slic3r-core",
+    "crates/slic3d",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/get-print3d/slic3d-engine"
+authors = ["Get Print3D"]
+
+[workspace.dependencies]
+slic3r-clipper = { path = "crates/slic3r-clipper" }
+slic3r-admesh = { path = "crates/slic3r-admesh" }
+slic3r-core = { path = "crates/slic3r-core" }
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+boostvoronoi = "0.12"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+approx = "0.5"
+zip = { version = "=2.4.2", default-features = false, features = ["deflate"] }
+quick-xml = "=0.41.0"
+
+[profile.release]
+opt-level = 3
+debug = 1
+lto = "thin"
+codegen-units = 4
+
+[profile.dev]
+opt-level = 1

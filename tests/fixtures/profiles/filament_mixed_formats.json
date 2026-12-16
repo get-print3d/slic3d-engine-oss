@@ -1,0 +1,21 @@
+{
+  "name": "Stage 0 Mixed PLA",
+  "filament_type": "PLA",
+  "nozzle_temperature": [
+    "220"
+  ],
+  "nozzle_temperature_initial_layer": "220",
+  "bed_temperature": 60,
+  "bed_temperature_initial_layer": [
+    "60"
+  ],
+  "filament_diameter": [
+    "1.75"
+  ],
+  "filament_density": "1.24",
+  "filament_cost": 20,
+  "filament_flow_ratio": [
+    "1.0"
+  ],
+  "filament_max_volumetric_speed": "15"
+}

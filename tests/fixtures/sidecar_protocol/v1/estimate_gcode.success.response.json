@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "gcode_file": "/workspace/tests/fixtures/gcode/sample_moves.gcode",
+  "print_time_seconds": 6.934449802995006,
+  "print_time_formatted": "6s",
+  "print_time_hours": 0.0019262360563875017,
+  "filament_used_mm": 5.4,
+  "layer_count": 1,
+  "move_counts": {
+    "extrusion": 5,
+    "travel": 3,
+    "retract": 2
+  },
+  "time_breakdown": {
+    "extrusion_time": 6.129486889088728,
+    "travel_time": 0.7342458735808357,
+    "retract_time": 0.07071704032544199,
+    "other_time": 0.0
+  }
+}

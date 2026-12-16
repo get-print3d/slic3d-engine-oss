@@ -1,0 +1,1929 @@
+{
+  "version": 1,
+  "oracle_type": "external",
+  "oracle_source": "OrcaSlicer 2.3.2 (sliced by hand in the GUI, 2026-04-14)",
+  "oracle_reference": "QUO-115",
+  "tolerance_policy": {
+    "print_time_seconds": {
+      "relative": 0.1,
+      "notes": "Wider than Stage 0 (\u00c2\u00b15%) because comparing against external oracle. Accounts for differences in acceleration modeling, travel planning, and startup sequences."
+    },
+    "filament_used_mm": {
+      "relative": 0.05,
+      "notes": "Wider than Stage 0 (\u00c2\u00b13%) to allow for differences in infill pattern generation and support structure placement."
+    },
+    "filament_used_g": {
+      "relative": 0.05,
+      "notes": "Derived from filament_used_mm and material density."
+    },
+    "layer_count": {
+      "absolute": 0,
+      "notes": "Must be exact. Purely geometric, determined by model height and layer height."
+    },
+    "bounding_box": {
+      "absolute": 0.01,
+      "notes": "Purely geometric."
+    }
+  },
+  "models": [
+    {
+      "id": "M1",
+      "path": "tests/fixtures/accuracy_validation/M1_calibration_cube_20mm.stl",
+      "description": "Calibration cube 20mm. Baseline sanity, simplest geometry."
+    },
+    {
+      "id": "M2",
+      "path": "tests/fixtures/accuracy_validation/M2_overhang_shelves.stl",
+      "description": "Overhang shelves. Column with two horizontal overhang shelves. Tests support generation."
+    },
+    {
+      "id": "M3",
+      "path": "tests/fixtures/accuracy_validation/M3_bridge_pillars.stl",
+      "description": "Bridge pillars. Two pillars with 30mm bridging span. Tests bridge handling."
+    },
+    {
+      "id": "M4",
+      "path": "tests/fixtures/accuracy_validation/M4_thin_wall_cylinder.stl",
+      "description": "Thin wall cylinder. Hollow cylinder, 1.2mm wall. Tests perimeter-only regions.",
+      "orca_placement": {
+        "rotate_z_deg": -48.749985,
+        "note": "OrcaSlicer's arrange turns this 48-gon to its minimum-area bounding box. Angle from the build-item transform of a 3MF exported by the 2.3.2 CLI for this STL (0.659346009 -0.751839638 / 0.751839638 0.659346009); the CLI slice with that transform reproduces the corpus walls, seams and 21m41s. Applied by acceptance_runner.place_model_like_orca. Only M4 is rotated in the GUI-captured corpus: M7, M8 and M10 would be turned by the CLI's arrange, but their corpus G-code sits on the unrotated STL."
+      }
+    },
+    {
+      "id": "M5",
+      "path": "tests/fixtures/accuracy_validation/M5_multi_feature_part.stl",
+      "description": "Multi-feature part. Base plate, cylinder boss, stepped feature, thin rib. Realistic mixed geometry."
+    },
+    {
+      "id": "M6",
+      "path": "tests/fixtures/accuracy_validation/M6_tall_pillar.stl",
+      "description": "Tall pillar. Slim vertical column; many thin layers. QUO-145."
+    },
+    {
+      "id": "M7",
+      "path": "tests/fixtures/accuracy_validation/M7_offset_ring.stl",
+      "description": "Offset ring. Ring with an off-centre bore; variable-width walls. QUO-145."
+    },
+    {
+      "id": "M8",
+      "path": "tests/fixtures/accuracy_validation/M8_solid_vase_cylinder.stl",
+      "description": "Solid vase cylinder. Single-wall cylinder used for spiral (vase) mode. QUO-145."
+    },
+    {
+      "id": "M9",
+      "path": "tests/fixtures/accuracy_validation/M9_flat_slab.stl",
+      "description": "Flat slab. Large top/bottom surface area; exercises surface fill patterns. QUO-145."
+    },
+    {
+      "id": "M10",
+      "path": "tests/fixtures/accuracy_validation/M10_dome.stl",
+      "description": "Dome. Curved surface; exercises arc fitting / resolution. QUO-145."
+    },
+    {
+      "id": "M11",
+      "path": "tests/fixtures/accuracy_validation/M11_twin_pillar_cap.stl",
+      "description": "Twin pillar cap (30mm gap). Two separated 5mm-dia pillars (centers 30mm apart) with a 40x10x2mm flat cap on top. Cap centroid lies outside both pillar discs so the centroid-based overhang classifier unambiguously flags the cap as External Bridge. QUO-156."
+    },
+    {
+      "id": "M12",
+      "path": "tests/fixtures/accuracy_validation/M12_twin_pillar_cap_wide.stl",
+      "description": "Twin pillar cap (50mm gap). Same geometry as M11 with pillar centers 50mm apart instead of 30mm. Paired with M11 under the same P1 process to validate that External Bridge filament scales linearly with unsupported span. QUO-156."
+    }
+  ],
+  "configs": [
+    {
+      "id": "P1",
+      "machine": "Bambu Lab P1S",
+      "description": "Baseline: 0.20mm layer, 15% infill, 2 walls, no supports",
+      "variables_changed": "none (baseline)",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/0.20mm_Standard_BBL_X1C.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P1 Baseline 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P2",
+      "machine": "Bambu Lab P1S",
+      "description": "Fine layer: 0.10mm layer height only",
+      "variables_changed": "layer_height: 0.20 -> 0.10",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P2_fine_layer_0.10mm.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P2 LayerHeight 0.10mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P3",
+      "machine": "Bambu Lab P1S",
+      "description": "High infill: 50% infill density only",
+      "variables_changed": "sparse_infill_density: 15% -> 50%",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P3_high_infill_50pct.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P3 Infill50pct 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P4",
+      "machine": "Creality Ender-3 S1",
+      "description": "Different machine: bed-slinger, 500 mm/s2 accel, 40 mm/s wall speed",
+      "variables_changed": "entire machine (accel/jerk/speed profile)",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/creality_process/0.20mm_Standard_Creality_Ender3S1.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/creality_machine/Creality_Ender3_S1_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P4 Baseline 0.20mm @Creality Ender3S1",
+        "machine": "QUO-115 Ender3S1 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 Ender3S1 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P5",
+      "machine": "Bambu Lab P1S",
+      "description": "Supports enabled: normal/auto support type",
+      "variables_changed": "enable_support: 0 -> 1; support_type pinned to normal(auto) so the profile matches the oracle. The BBL bundle's fdm_process_common.json sets tree(auto), but every P5 ground-truth file records 'support_type = normal(auto)' in its own config footer, so the profile as extracted would slice a different experiment from the one the oracle recorded.",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P5_with_supports.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P5 SupportsAuto 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P16",
+      "machine": "Bambu Lab P1S",
+      "description": "M11-only (QUO-156). P1 settings with bridge_flow explicitly set to 1.0. Validates the flow-multiplier plumbing for External Bridge.",
+      "variables_changed": "bridge_flow: inherited -> 1.0",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P16_bridge_flow_1.0.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P16 BridgeFlow 1.0 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P17",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-219 A1: crosshatch with 0.4 mm sparse-infill line width (third spacing data point \u2014 0.8 mm).",
+      "variables_changed": "sparse_infill_line_width: 0.45 -> 0.4",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P17_crosshatch_0.4mm_width.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P17 Crosshatch 0.4Width 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P18",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-219 A2: crosshatch at 30% density (intermediate spacing 1.5 mm).",
+      "variables_changed": "sparse_infill_density: 50% -> 30%",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P18_crosshatch_30pct_density.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P18 Crosshatch 30pctDensity 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P19",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-219 A3: minimum top/bottom shells. Tests user's hypothesis that Pattern A/B alternation is shell-count-driven.",
+      "variables_changed": "top/bottom_shell_layers: 3 -> 1, top/bottom_shell_thickness: 0.8/0 -> 0",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P19_min_shells.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P19 MinShells 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P20",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-219 B1: rectilinear sparse infill (negative control).",
+      "variables_changed": "sparse_infill_pattern: crosshatch -> rectilinear",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P20_rectilinear.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P20 Rectilinear 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P21",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-219 B2: grid sparse infill (negative control).",
+      "variables_changed": "sparse_infill_pattern: crosshatch -> grid",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/P21_grid.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P21 Grid 0.20mm @BBL P1S",
+        "machine": "QUO-115 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-115 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "F1",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-149 F1. Same machine + P1 baseline process; only the filament's flow_ratio is overridden to 0.95. Validates that the 5% linear E-axis scaling propagates through every extrusion move.",
+      "variables_changed": "filament_flow_ratio: 0.98 -> 0.95",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/0.20mm_Standard_BBL_X1C.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/F1_flow_ratio_0.95.json"
+      },
+      "bundle_preset_names": {
+        "process": "P1 Baseline 0.20mm @BBL P1S",
+        "machine": "QUO-149 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-149 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "F2",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-149 F2. Filament diameter changed to 2.85mm (volumetric -> linear E conversion uses cross-sectional area; 2.85mm stock cuts E-distance per mm of extrusion by ~62%).",
+      "variables_changed": "filament_diameter: 1.75 -> 2.85",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/0.20mm_Standard_BBL_X1C.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/F2_diameter_2.85.json"
+      },
+      "bundle_preset_names": {
+        "process": "P1 Baseline 0.20mm @BBL P1S",
+        "machine": "QUO-149 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-149 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "F3",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-149 F3. filament_max_volumetric_speed dropped to 5 mm^3/s. M1's outer walls run ~17 mm^3/s by default, so the cap reduces the linear F by ~3x on the outer wall feature.",
+      "variables_changed": "filament_max_volumetric_speed: 12 -> 5",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/0.20mm_Standard_BBL_X1C.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/F3_max_volumetric_5.json"
+      },
+      "bundle_preset_names": {
+        "process": "P1 Baseline 0.20mm @BBL P1S",
+        "machine": "QUO-149 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-149 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "F4",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-149 F4. filament_retraction_length=2.0 overrides the machine default (0.8 on the P1S). Validates the override-chain wiring (filament wins over machine when set to a non-nil value).",
+      "variables_changed": "filament_retraction_length: nil -> 2.0 (overrides machine 0.8)",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/0.20mm_Standard_BBL_X1C.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/F4_retraction_2.0.json"
+      },
+      "bundle_preset_names": {
+        "process": "P1 Baseline 0.20mm @BBL P1S",
+        "machine": "QUO-149 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-149 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "F5",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-149 F5. The F-series CONTROL, not a shrinkage case: same machine and P1 baseline process as F1..F6 with an unmodified Generic PLA filament. The preset is named 'ShrinkageXY 0.5' because it was meant to set 0.5% XY shrinkage compensation, but it spelled the key `filament_shrinkage_compensation_xy`, which OrcaSlicer 2.3.2 does not have (the XY key is `filament_shrink`; only Z is called `filament_shrinkage_compensation_z`). OrcaSlicer dropped the unknown key, so the ground-truth footer reads `filament_shrink = 100%` and the slice is the baseline (925 s against M1-P1's 926 s). Shrinkage geometry cannot be covered by any corpus case: the 2.3.2 headless CLI never applies the compensation -- see tests/acceptance/README.md, 'Shrinkage (F5) is not reachable from the oracle'. The fixture now pins both keys to 100% so it states what the oracle ran.",
+      "variables_changed": "filament_shrinkage_compensation_xy: 100 -> 99.5",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/0.20mm_Standard_BBL_X1C.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/F5_shrinkage_xy_0.5.json"
+      },
+      "bundle_preset_names": {
+        "process": "P1 Baseline 0.20mm @BBL P1S",
+        "machine": "QUO-149 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-149 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "F6",
+      "machine": "Bambu Lab P1S",
+      "description": "QUO-149 F6. ABS-like cooling: fan_max_speed=0 (fan off), slow_down_layer_time=8 (raise threshold from 4s to 8s; small layers get F-scaled to meet 8s minimum), close_fan_the_first_x_layers=3 (no M106 ramp on layers 0-2). Tracked by QUO-223 on the slicer side (M106 emission is filament-template-only today).",
+      "variables_changed": "fan_max_speed: 100 -> 0; slow_down_layer_time: 4 -> 8; close_fan_the_first_x_layers: 1 -> 3",
+      "profiles": {
+        "process": "tests/fixtures/accuracy_validation/profiles/process/0.20mm_Standard_BBL_X1C.json",
+        "machine": "tests/fixtures/accuracy_validation/profiles/machine/Bambu_Lab_P1S_0.4_nozzle.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/F6_abs_cooling.json"
+      },
+      "bundle_preset_names": {
+        "process": "P1 Baseline 0.20mm @BBL P1S",
+        "machine": "QUO-149 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-149 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P6",
+      "machine": "Bambu Lab P1S",
+      "description": "skirt_loops=3 (QUO-145, M6)",
+      "variables_changed": "skirt_loops",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P6_Skirt3_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P6 Skirt3 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P7",
+      "machine": "Bambu Lab P1S",
+      "description": "brim_type=outer_only, brim_width=8 (QUO-145, M6)",
+      "variables_changed": "brim_type/brim_width",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P7_BrimOuter8_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P7 BrimOuter8 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P8",
+      "machine": "Bambu Lab P1S",
+      "description": "wall_generator=arachne (QUO-145, M7)",
+      "variables_changed": "wall_generator",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P8_Arachne_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P8 Arachne 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P9",
+      "machine": "Bambu Lab P1S",
+      "description": "arachne + fuzzy_skin=external (QUO-145, M7)",
+      "variables_changed": "wall_generator/fuzzy_skin",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P9_ArachneFuzzy_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P9 ArachneFuzzy 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P10",
+      "machine": "Bambu Lab P1S",
+      "description": "spiral_mode=1 (QUO-145, M8)",
+      "variables_changed": "spiral_mode",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P10_Spiral_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P10 Spiral 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P11",
+      "machine": "Bambu Lab P1S",
+      "description": "surface pattern = concentric (QUO-145, M9)",
+      "variables_changed": "top/bottom_surface_pattern",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P11_Concentric_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P11 Concentric 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P12",
+      "machine": "Bambu Lab P1S",
+      "description": "surface pattern = hilbertcurve (QUO-145, M9)",
+      "variables_changed": "top/bottom_surface_pattern",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P12_Hilbert_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P12 Hilbert 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P13",
+      "machine": "Bambu Lab P1S",
+      "description": "enable_arc_fitting=0 (QUO-145, M10)",
+      "variables_changed": "enable_arc_fitting",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P13_NoArcs_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P13 NoArcs 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P14",
+      "machine": "Bambu Lab P1S",
+      "description": "enable_arc_fitting=1, resolution=0.01 (QUO-145, M10)",
+      "variables_changed": "enable_arc_fitting/resolution",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P14_ArcsTight_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.4_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P14 ArcsTight 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.4 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.4 nozzle"
+        ]
+      }
+    },
+    {
+      "id": "P15",
+      "machine": "Bambu Lab P1S 0.6 nozzle",
+      "description": "0.6mm nozzle, different machine (QUO-145, M10)",
+      "variables_changed": "nozzle_diameter",
+      "profiles": {
+        "process": "tests/acceptance/profiles/process/P15_Nozzle06_0.20mm.json",
+        "machine": "tests/acceptance/profiles/machine/P1S_0.6_nozzle_QUO145.json",
+        "filament": "tests/fixtures/accuracy_validation/profiles/filament/Generic_PLA_System.json"
+      },
+      "bundle_preset_names": {
+        "process": "P15 Nozzle06 0.20mm @BBL P1S",
+        "machine": "QUO-145 P1S 0.6 nozzle",
+        "compatible_printers": [
+          "QUO-145 P1S 0.6 nozzle"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "M1-F1",
+      "model": "M1",
+      "config": "F1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_F1_calibration_cube_20mm_PLA_15m24s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-F1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165",
+        "wipe_tower_y": "242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-F2",
+      "model": "M1",
+      "config": "F2",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_F2_calibration_cube_20mm_PLA_15m25s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-F2.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165",
+        "wipe_tower_y": "242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-F3",
+      "model": "M1",
+      "config": "F3",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_F3_calibration_cube_20mm_PLA_17m47s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-F3.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165",
+        "wipe_tower_y": "242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-F4",
+      "model": "M1",
+      "config": "F4",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_F4_calibration_cube_20mm_PLA_15m31s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-F4.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165",
+        "wipe_tower_y": "242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-F5",
+      "model": "M1",
+      "config": "F5",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_F5_calibration_cube_20mm_PLA_15m25s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-F5.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165",
+        "wipe_tower_y": "242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-F6",
+      "model": "M1",
+      "config": "F6",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_F6_calibration_cube_20mm_PLA_21m18s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-F6.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165",
+        "wipe_tower_y": "242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-P1",
+      "model": "M1",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P1_calibration_cube_20mm_PLA_15m26s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165",
+        "wipe_tower_y": "242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-P2",
+      "model": "M1",
+      "config": "P2",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P2_calibration_cube_20mm_PLA_23m32s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P2.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-P3",
+      "model": "M1",
+      "config": "P3",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P3_calibration_cube_20mm_PLA_19m3s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P3.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-P4",
+      "model": "M1",
+      "config": "P4",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P4_calibration_cube_20mm_PLA_23m34s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P4.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "4,4,4,4,4",
+        "wipe_tower_y": "208.632,205.474,207.053,205.474,207.842",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-P5",
+      "model": "M1",
+      "config": "P5",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P5_calibration_cube_20mm_PLA_15m26s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P5.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M1-P17",
+      "model": "M1",
+      "config": "P17",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P17_calibration_cube_20mm_PLA_19m53s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P17.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M1-P18",
+      "model": "M1",
+      "config": "P18",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P18_calibration_cube_20mm_PLA_19m53s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P18.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M1-P19",
+      "model": "M1",
+      "config": "P19",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P19_calibration_cube_20mm_PLA_19m53s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P19.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M1-P20",
+      "model": "M1",
+      "config": "P20",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P20_calibration_cube_20mm_PLA_19m53s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P20.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M1-P21",
+      "model": "M1",
+      "config": "P21",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M1_P21_calibration_cube_20mm_PLA_19m53s.gcode",
+      "baseline": "tests/acceptance/baselines/M1-P21.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M2-P1",
+      "model": "M2",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M2_P1_overhang_shelves_PLA_27m31s.gcode",
+      "baseline": "tests/acceptance/baselines/M2-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M2-P2",
+      "model": "M2",
+      "config": "P2",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M2_P2_overhang_shelves_PLA_44m1s.gcode",
+      "baseline": "tests/acceptance/baselines/M2-P2.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M2-P3",
+      "model": "M2",
+      "config": "P3",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M2_P3_overhang_shelves_PLA_37m22s.gcode",
+      "baseline": "tests/acceptance/baselines/M2-P3.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M2-P4",
+      "model": "M2",
+      "config": "P4",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M2_P4_overhang_shelves_PLA_53m33s.gcode",
+      "baseline": "tests/acceptance/baselines/M2-P4.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "4,4,4,4,4",
+        "wipe_tower_y": "208.632,205.474,207.053,205.474,207.842",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M2-P5",
+      "model": "M2",
+      "config": "P5",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M2_P5_overhang_shelves_PLA_31m12s.gcode",
+      "baseline": "tests/acceptance/baselines/M2-P5.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M3-P1",
+      "model": "M3",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M3_P1_bridge_pillars_PLA_20m27s.gcode",
+      "baseline": "tests/acceptance/baselines/M3-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M3-P2",
+      "model": "M3",
+      "config": "P2",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M3_P2_bridge_pillars_PLA_33m9s.gcode",
+      "baseline": "tests/acceptance/baselines/M3-P2.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M3-P3",
+      "model": "M3",
+      "config": "P3",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M3_P3_bridge_pillars_PLA_23m32s.gcode",
+      "baseline": "tests/acceptance/baselines/M3-P3.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M3-P4",
+      "model": "M3",
+      "config": "P4",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M3_P4_bridge_pillars_PLA_34m27s.gcode",
+      "baseline": "tests/acceptance/baselines/M3-P4.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "4,4,4,4,4",
+        "wipe_tower_y": "208.632,205.474,207.053,205.474,207.842",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 2
+    },
+    {
+      "id": "M3-P5",
+      "model": "M3",
+      "config": "P5",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M3_P5_bridge_pillars_PLA_22m9s.gcode",
+      "baseline": "tests/acceptance/baselines/M3-P5.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M4-P1",
+      "model": "M4",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M4_P1_thin_wall_cylinder_PLA_21m41s.gcode",
+      "baseline": "tests/acceptance/baselines/M4-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M4-P2",
+      "model": "M4",
+      "config": "P2",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M4_P2_thin_wall_cylinder_PLA_36m50s.gcode",
+      "baseline": "tests/acceptance/baselines/M4-P2.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M4-P3",
+      "model": "M4",
+      "config": "P3",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M4_P3_thin_wall_cylinder_PLA_21m41s.gcode",
+      "baseline": "tests/acceptance/baselines/M4-P3.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M4-P4",
+      "model": "M4",
+      "config": "P4",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M4_P4_thin_wall_cylinder_PLA_21m31s.gcode",
+      "baseline": "tests/acceptance/baselines/M4-P4.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "4,4,4,4,4",
+        "wipe_tower_y": "208.632,205.474,207.053,205.474,207.842",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1,
+      "note": "Worst print-time case in the corpus (+2.2%), and not a port defect: the error is all travel, all of it the aligned seam on a rotationally symmetric part, where visibility is Monte-Carlo noise and align_seam_points freezes its global argmin. OrcaSlicer 2.3.2's own answer for this model moves from 18m09s to 21m58s when the Z rotation changes by 1e-5 degrees, against this capture's 21m31s. Do not widen the tolerance and do not tune the seam placer to hit it -- see tests/acceptance/README.md, 'M4-P4: the oracle is not reproducible on this case'."
+    },
+    {
+      "id": "M4-P5",
+      "model": "M4",
+      "config": "P5",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M4_P5_thin_wall_cylinder_PLA_21m41s.gcode",
+      "baseline": "tests/acceptance/baselines/M4-P5.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M5-P1",
+      "model": "M5",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M5_P1_multi_feature_part_PLA_28m56s.gcode",
+      "baseline": "tests/acceptance/baselines/M5-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M5-P2",
+      "model": "M5",
+      "config": "P2",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M5_P2_multi_feature_part_PLA_43m50s.gcode",
+      "baseline": "tests/acceptance/baselines/M5-P2.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M5-P3",
+      "model": "M5",
+      "config": "P3",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M5_P3_multi_feature_part_PLA_44m56s.gcode",
+      "baseline": "tests/acceptance/baselines/M5-P3.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M5-P4",
+      "model": "M5",
+      "config": "P4",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M5_P4_multi_feature_part_PLA_1h15m.gcode",
+      "baseline": "tests/acceptance/baselines/M5-P4.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "4,4,4,4,4",
+        "wipe_tower_y": "208.632,205.474,207.053,205.474,207.842",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 4
+    },
+    {
+      "id": "M5-P5",
+      "model": "M5",
+      "config": "P5",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M5_P5_multi_feature_part_PLA_28m56s.gcode",
+      "baseline": "tests/acceptance/baselines/M5-P5.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "242.357,242.357,242.357,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M5-P19",
+      "model": "M5",
+      "config": "P19",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M5_P19_multi_feature_part_PLA_42m27s.gcode",
+      "baseline": "tests/acceptance/baselines/M5-P19.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M5-P21",
+      "model": "M5",
+      "config": "P21",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M5_P21_multi_feature_part_PLA_42m27s.gcode",
+      "baseline": "tests/acceptance/baselines/M5-P21.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M6-P1",
+      "model": "M6",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M6_P1_tall_pillar_PLA_29m4s.gcode",
+      "baseline": "tests/acceptance/baselines/M6-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M6-P6",
+      "model": "M6",
+      "config": "P6",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M6_P6_tall_pillar_PLA_29m11s.gcode",
+      "baseline": "tests/acceptance/baselines/M6-P6.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M6-P7",
+      "model": "M6",
+      "config": "P7",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M6_P7_tall_pillar_PLA_29m8s.gcode",
+      "baseline": "tests/acceptance/baselines/M6-P7.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M7-P1",
+      "model": "M7",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M7_P1_offset_ring_PLA_16m50s.gcode",
+      "baseline": "tests/acceptance/baselines/M7-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M7-P8",
+      "model": "M7",
+      "config": "P8",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M7_P8_offset_ring_PLA_17m9s.gcode",
+      "baseline": "tests/acceptance/baselines/M7-P8.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M7-P9",
+      "model": "M7",
+      "config": "P9",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M7_P9_offset_ring_PLA_17m48s.gcode",
+      "baseline": "tests/acceptance/baselines/M7-P9.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M8-P1",
+      "model": "M8",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M8_P1_solid_vase_cylinder_PLA_25m45s.gcode",
+      "baseline": "tests/acceptance/baselines/M8-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 2
+    },
+    {
+      "id": "M8-P10",
+      "model": "M8",
+      "config": "P10",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M8_P10_solid_vase_cylinder_PLA_20m46s.gcode",
+      "baseline": "tests/acceptance/baselines/M8-P10.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 2
+    },
+    {
+      "id": "M9-P1",
+      "model": "M9",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M9_P1_flat_slab_PLA_12m27s.gcode",
+      "baseline": "tests/acceptance/baselines/M9-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M9-P11",
+      "model": "M9",
+      "config": "P11",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M9_P11_flat_slab_PLA_12m36s.gcode",
+      "baseline": "tests/acceptance/baselines/M9-P11.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M9-P12",
+      "model": "M9",
+      "config": "P12",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M9_P12_flat_slab_PLA_18m10s.gcode",
+      "baseline": "tests/acceptance/baselines/M9-P12.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M10-P1",
+      "model": "M10",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M10_P1_dome_PLA_11m39s.gcode",
+      "baseline": "tests/acceptance/baselines/M10-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M10-P13",
+      "model": "M10",
+      "config": "P13",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M10_P13_dome_PLA_11m40s.gcode",
+      "baseline": "tests/acceptance/baselines/M10-P13.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M10-P14",
+      "model": "M10",
+      "config": "P14",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M10_P14_dome_PLA_11m39s.gcode",
+      "baseline": "tests/acceptance/baselines/M10-P14.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M10-P15",
+      "model": "M10",
+      "config": "P15",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M10_P15_dome_PLA_11m22s.gcode",
+      "baseline": "tests/acceptance/baselines/M10-P15.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    },
+    {
+      "id": "M11-P1",
+      "model": "M11",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M11_P1_twin_pillar_cap_PLA_17m38s.gcode",
+      "baseline": "tests/acceptance/baselines/M11-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M11-P16",
+      "model": "M11",
+      "config": "P16",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M11_P16_twin_pillar_cap_PLA_17m38s.gcode",
+      "baseline": "tests/acceptance/baselines/M11-P16.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 0
+    },
+    {
+      "id": "M12-P1",
+      "model": "M12",
+      "config": "P1",
+      "orca_gcode": "tests/fixtures/accuracy_validation/orca-ground-truth/M12_P1_twin_pillar_cap_wide_PLA_18m53s.gcode",
+      "baseline": "tests/acceptance/baselines/M12-P1.normalized.json",
+      "project_overrides": {
+        "flush_volumes_vector": "140,140",
+        "flush_volumes_matrix": "0",
+        "filament_colour": "#26A69A",
+        "filament_colour_type": "1",
+        "filament_multi_colour": "#26A69A",
+        "wipe_tower_x": "165,165,165,165,165",
+        "wipe_tower_y": "238.316,242.357,241.474,242.357,242.357",
+        "wipe_tower_rotation_angle": "0",
+        "curr_bed_type": "High Temp Plate",
+        "flush_multiplier": "0.3",
+        "nozzle_volume_type": "Standard",
+        "filament_map_mode": "Auto For Flush",
+        "filament_map": "1",
+        "extruder_ams_count": "1#0|4#0;"
+      },
+      "plate_index": 1
+    }
+  ]
+}

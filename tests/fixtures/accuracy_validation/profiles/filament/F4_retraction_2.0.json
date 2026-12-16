@@ -1,0 +1,8 @@
+{
+    "type": "filament",
+    "name": "F4 Retraction 2.0 @P1S",
+    "inherits": "Generic_PLA",
+    "filament_retraction_length": [
+        "2.0"
+    ]
+}

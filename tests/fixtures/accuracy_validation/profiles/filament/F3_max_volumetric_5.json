@@ -1,0 +1,8 @@
+{
+    "type": "filament",
+    "name": "F3 MaxVolumetric 5 @P1S",
+    "inherits": "Generic_PLA",
+    "filament_max_volumetric_speed": [
+        "5"
+    ]
+}

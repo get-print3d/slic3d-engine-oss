@@ -1,0 +1,7 @@
+{
+    "type": "process",
+    "name": "P17 Crosshatch 0.4mm Width",
+    "inherits": "0.20mm_Standard_BBL_X1C",
+    "sparse_infill_density": "50%",
+    "sparse_infill_line_width": "0.4"
+}

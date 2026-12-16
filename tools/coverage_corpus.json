@@ -1,0 +1,577 @@
+{
+ "_comment": [
+  "Production corpus for tools/coverage_diff.py -- the set P of functions that a real",
+  "`slic3d` slice actually executes.",
+  "",
+  "WHY THIS FILE IS THE IMPORTANT HALF. The coverage diff reports T-minus-P: code the",
+  "tests run that a real slice never reaches. Every feature this corpus fails to turn ON",
+  "shows up in that report as a false alarm. tests/fixtures/accuracy_validation is pinned",
+  "to the OrcaSlicer oracle and deliberately leaves nearly every feature OFF, so slicing",
+  "it alone would report most of the slicer as dead code. This file reuses its models and",
+  "its profile chains -- never editing them -- and layers feature overrides on top.",
+  "",
+  "MERGE NOTE. tests/reachability/ is a sibling agent's feature matrix built for the same",
+  "purpose from the other end (it proves a feature ran by measuring the emitted G-code).",
+  "When that matrix lands, coverage_diff.py should read its case list instead of this",
+  "file and this file should be deleted; see docs/COVERAGE.md.",
+  "",
+  "SCHEMA.",
+  "  chains  -- named machine/process/filament profile stacks, listed parent-first. Each",
+  "             entry is a path under `profile_root`. coverage_diff.py flattens the stack",
+  "             in Python (it does NOT rely on the `inherits` key, because an override",
+  "             leaf would have to be written as a sibling of the fixture it inherits",
+  "             from, and nothing may be written into accuracy_validation).",
+  "  cases   -- one slic3d invocation each. `tier` is \"quick\" for the CI subset or",
+  "             \"full\" for the local sweep. `process`/`machine`/`filament` are key ->",
+  "             value overrides applied last. `targets` names the modules the case is",
+  "             meant to reach; it is documentation, not an assertion -- the sibling",
+  "             matrix in tests/reachability is what proves a feature ran.",
+  "",
+  "  Multi-filament keys, for the cases the wipe tower needs (one `--filament` per",
+  "  entry, so `filaments` is what makes a run multi-material at all):",
+  "    filaments         -- a LIST of per-filament override dicts, replacing the",
+  "                         singular `filament`. Every entry is layered over the same",
+  "                         chain filament stack.",
+  "    models            -- a LIST of model files, replacing the singular `model`.",
+  "    object_filaments  -- the 1-based filament of each object, in load order.",
+  "    object_positions  -- \"X,Y\" bed centre of each object, in load order. This and",
+  "                         the tower position stand in for OrcaSlicer's `arrange`,",
+  "                         which is GUI code and not ported.",
+  "    set               -- key -> value applied AFTER the profiles are merged, i.e.",
+  "                         `--set`. Needed for the per-filament vectors a",
+  "                         two-filament config carries (`filament_colour`), which a",
+  "                         single filament profile file cannot express."
+ ],
+ "profile_root": "tests/fixtures/accuracy_validation/profiles",
+ "model_root": "tests/fixtures/accuracy_validation",
+ "chains": {
+  "bbl_p1s_0.4": {
+   "machine": [
+    "machine/fdm_machine_common.json",
+    "machine/fdm_bbl_3dp_001_common.json",
+    "machine/Bambu_Lab_P1S_0.4_nozzle.json"
+   ],
+   "process": [
+    "process/fdm_process_common.json",
+    "process/fdm_process_single_common.json",
+    "process/fdm_process_single_0.20.json",
+    "process/0.20mm_Standard_BBL_X1C.json"
+   ],
+   "filament": [
+    "filament/fdm_filament_common.json",
+    "filament/fdm_filament_pla.json",
+    "filament/Generic_PLA.json"
+   ]
+  },
+  "bbl_p1s_0.6": {
+   "machine": [
+    "machine/fdm_machine_common.json",
+    "machine/fdm_bbl_3dp_001_common.json",
+    "machine/Bambu_Lab_P1S_0.6_nozzle.json"
+   ],
+   "process": [
+    "process/fdm_process_common.json",
+    "process/fdm_process_single_common.json",
+    "process/fdm_process_single_0.20.json",
+    "process/0.20mm_Standard_BBL_X1C.json"
+   ],
+   "filament": [
+    "filament/fdm_filament_common.json",
+    "filament/fdm_filament_pla.json",
+    "filament/Generic_PLA.json"
+   ]
+  },
+  "ender3_s1": {
+   "machine": [
+    "creality_machine/fdm_machine_common.json",
+    "creality_machine/fdm_creality_common.json",
+    "creality_machine/Creality_Ender3_S1_0.4_nozzle.json"
+   ],
+   "process": [
+    "creality_process/fdm_process_common.json",
+    "creality_process/fdm_process_creality_common.json",
+    "creality_process/0.20mm_Standard_Creality_Ender3S1.json"
+   ],
+   "filament": [
+    "creality_filament/fdm_filament_common.json",
+    "creality_filament/fdm_filament_pla.json",
+    "creality_filament/Generic_PLA.json"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "baseline_cube",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M1_calibration_cube_20mm.stl",
+   "targets": ["pipeline", "print", "print_object", "gcode", "fill", "perimeter_generator"],
+   "why": "The unmodified accuracy baseline. Everything a default slice touches."
+  },
+  {
+   "id": "marlin_flavor",
+   "tier": "quick",
+   "chain": "ender3_s1",
+   "model": "M1_calibration_cube_20mm.stl",
+   "targets": ["gcode::gcode_writer", "gcode::gcode_processor"],
+   "why": "Non-BBL machine: different G-code flavor, no chamber/AMS preamble."
+  },
+  {
+   "id": "classic_walls",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"wall_generator": "classic"},
+   "targets": ["perimeter_generator"],
+   "why": "The default is arachne; the classic generator has no other caller."
+  },
+  {
+   "id": "arachne_thin_wall",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M4_thin_wall_cylinder.stl",
+   "process": {"detect_thin_wall": "1", "filter_out_gap_fill": "0"},
+   "targets": ["arachne"],
+   "why": "Sub-nozzle-width walls are what drives Arachne's bead subdivision."
+  },
+  {
+   "id": "support_normal_grid",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M2_overhang_shelves.stl",
+   "process": {
+    "enable_support": "1",
+    "support_type": "normal(auto)",
+    "support_style": "grid",
+    "support_threshold_angle": "40"
+   },
+   "targets": ["support::support_material"],
+   "why": "The classic support generator. Baseline profiles have supports off."
+  },
+  {
+   "id": "support_tree_organic",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M11_twin_pillar_cap.stl",
+   "process": {
+    "enable_support": "1",
+    "support_type": "tree(auto)",
+    "support_style": "organic",
+    "support_threshold_angle": "30"
+   },
+   "targets": ["support::tree_support"],
+   "why": "The tree generator, which shares nothing with the classic one."
+  },
+  {
+   "id": "support_tree_slim",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M11_twin_pillar_cap.stl",
+   "process": {
+    "enable_support": "1",
+    "support_type": "tree(auto)",
+    "support_style": "tree_slim",
+    "support_threshold_angle": "30"
+   },
+   "targets": ["support::tree_support", "support::minimum_spanning_tree"],
+   "why": "`organic` routes to tree_support_3d.rs and so does `default` (SupportParameters::new resolves Default to TreeOrganic), so only tree_slim/tree_strong/tree_hybrid reach the BBS node-graph generator in tree_support.rs. Without this case that whole file and minimum_spanning_tree.rs look dead."
+  },
+  {
+   "id": "support_snug_interface",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M2_overhang_shelves.stl",
+   "process": {
+    "enable_support": "1",
+    "support_type": "normal(auto)",
+    "support_style": "snug",
+    "support_interface_pattern": "concentric",
+    "support_base_pattern": "honeycomb",
+    "support_ironing": "1",
+    "support_on_build_plate_only": "1"
+   },
+   "targets": ["support::support_material", "fill"],
+   "why": "Snug outlines, a non-default interface pattern and support ironing."
+  },
+  {
+   "id": "raft",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M2_overhang_shelves.stl",
+   "process": {"enable_support": "1", "raft_layers": "3", "raft_expansion": "2"},
+   "targets": ["support::support_material"],
+   "why": "Raft layers are generated by the support code and are off everywhere else."
+  },
+  {
+   "id": "spiral_vase",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M8_solid_vase_cylinder.stl",
+   "process": {
+    "spiral_mode": "1",
+    "wall_loops": "1",
+    "top_shell_layers": "0",
+    "sparse_infill_density": "0%",
+    "spiral_mode_smooth": "1"
+   },
+   "targets": ["gcode::spiral_vase"],
+   "why": "SpiralVase was ported and unit-tested while unwired to the export chain."
+  },
+  {
+   "id": "ironing",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M9_flat_slab.stl",
+   "process": {"ironing_type": "top", "ironing_pattern": "concentric", "ironing_flow": "10%"},
+   "targets": ["fill", "extrusion_role"],
+   "why": "Ironing extrusions have their own role, flow and fill path."
+  },
+  {
+   "id": "fuzzy_skin",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M1_calibration_cube_20mm.stl",
+   "process": {
+    "fuzzy_skin": "all",
+    "fuzzy_skin_thickness": "0.3",
+    "fuzzy_skin_point_distance": "0.8"
+   },
+   "targets": ["perimeter_generator"],
+   "why": "Fuzzy skin displaces perimeter points; default is `none`."
+  },
+  {
+   "id": "scarf_seam",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M6_tall_pillar.stl",
+   "process": {
+    "seam_slope_type": "all",
+    "seam_slope_start_height": "10%",
+    "seam_slope_steps": "10",
+    "seam_slope_inner_walls": "1",
+    "scarf_joint_flow_ratio": "1",
+    "scarf_angle_threshold": "155"
+   },
+   "targets": ["gcode::export", "gcode::seam_placer"],
+   "why": "Twelve scarf-seam options were ported with no consumer at all."
+  },
+  {
+   "id": "infill_adaptive_cubic",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"sparse_infill_density": "15%", "sparse_infill_pattern": "adaptivecubic"},
+   "targets": ["fill::fill_adaptive"],
+   "why": "FillAdaptive was ported and unit-tested while its caller never built its octree."
+  },
+  {
+   "id": "infill_lightning",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M2_overhang_shelves.stl",
+   "process": {"sparse_infill_density": "10%", "sparse_infill_pattern": "lightning"},
+   "targets": ["fill::lightning"],
+   "why": "Same story as FillAdaptive: a generator with no input built for it."
+  },
+  {
+   "id": "infill_gyroid_concentric",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {
+    "sparse_infill_density": "25%",
+    "sparse_infill_pattern": "gyroid",
+    "top_surface_pattern": "concentric",
+    "bottom_surface_pattern": "hilbertcurve"
+   },
+   "targets": ["fill::fill_gyroid", "fill::fill_concentric", "fill::fill_planepath"],
+   "why": "Three whole fill modules with no other case that selects them."
+  },
+  {
+   "id": "infill_honeycomb_crosshatch",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {
+    "sparse_infill_density": "20%",
+    "sparse_infill_pattern": "3dhoneycomb",
+    "internal_solid_infill_pattern": "crosshatch"
+   },
+   "targets": ["fill::fill_3d_honeycomb", "fill::fill_crosshatch"],
+   "why": "Ditto."
+  },
+  {
+   "id": "infill_honeycomb",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"sparse_infill_density": "20%", "sparse_infill_pattern": "honeycomb"},
+   "targets": ["fill::fill_honeycomb"],
+   "why": "Flat honeycomb is a different module from 3dhoneycomb and nothing else selects it."
+  },
+  {
+   "id": "infill_line",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"sparse_infill_density": "20%", "sparse_infill_pattern": "line"},
+   "targets": ["fill::fill_line"],
+   "why": "Ditto."
+  },
+  {
+   "id": "infill_tpms_d",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"sparse_infill_density": "20%", "sparse_infill_pattern": "tpmsd"},
+   "targets": ["fill::fill_tpms_d"],
+   "why": "Ditto."
+  },
+  {
+   "id": "infill_tpms_fk",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"sparse_infill_density": "20%", "sparse_infill_pattern": "tpmsfk"},
+   "targets": ["fill::fill_tpms_fk", "fill::marching_squares"],
+   "why": "The only caller of the marching-squares contour tracer."
+  },
+  {
+   "id": "infill_pattern",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"sparse_infill_density": "20%"},
+   "sweep": {
+    "process": {
+     "sparse_infill_pattern": [
+      "alignedrectilinear", "zigzag", "crosszag", "lockedzag", "grid",
+      "triangles", "tri-hexagon", "cubic", "quartercubic", "supportcubic",
+      "lateral-honeycomb", "lateral-lattice", "archimedeanchords",
+      "octagramspiral", "hilbertcurve"
+     ]
+    }
+   },
+   "targets": ["fill::fill_rectilinear", "fill::fill_plane_path"],
+   "why": "Fifteen patterns that differ only in which Fill implementation the dispatcher picks. Without them every unselected Fill impl reads as dead code and swamps the type-level report."
+  },
+  {
+   "id": "model_obj",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "tests/fixtures/models/sample_cube.obj",
+   "targets": ["format::obj"],
+   "why": "The OBJ loader. The accuracy corpus is all STL, so it never runs."
+  },
+  {
+   "id": "model_3mf",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "tests/fixtures/models/sample_part.3mf",
+   "targets": ["format::bbs_3mf"],
+   "why": "The 3MF loader, same reason. This file carries no `Application` metadata -- 50 of the 457 real archives surveyed in docs/PROJECT_3MF.md do not -- so `check_3mf_from_prusa` says no and the pipeline's fork sends it to `format/bbs_3mf.rs`. Its PrusaSlicer-family sibling is `model_3mf_prusa`."
+  },
+  {
+   "id": "model_3mf_prusa",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "tests/fixtures/models/prusa_project.3mf",
+   "targets": ["format::threemf"],
+   "why": "The other 3MF reader. `pipeline::load_input_model` sends a `.3mf` through `Model::read_from_archive`, whose `check_3mf_from_prusa` fork (Model.cpp:385-396) routes a PrusaSlicer-family project to `format/threemf.rs` and everything else to `format/bbs_3mf.rs`; this fixture is the only input in the corpus that takes the first branch. It is generated by tests/fixtures/models/generate_prusa_project_3mf.py and shaped like the four real PrusaSlicer-family archives in the survey: inline `<mesh>`, a `PrusaSlicer-*` generator string, `Metadata/Slic3r_PE*.config`, and no `3D/_rels/3dmodel.model.rels`. Before this case `format/threemf.rs` was a baselined `not-applicable` entry, which was true of the routing at the time and is the defect it turned out to be hiding."
+  },
+  {
+   "id": "fan_mover",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M2_overhang_shelves.stl",
+   "machine": {"fan_speedup_time": "0.5", "fan_kickstart": "0.3", "fan_speedup_overhangs": "1"},
+   "targets": ["gcode::fan_mover"],
+   "why": "The fan-mover filter runs only when one of these two is non-zero; every fixture profile leaves both at zero."
+  },
+  {
+   "id": "pressure_equalizer",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M5_multi_feature_part.stl",
+   "process": {
+    "max_volumetric_extrusion_rate_slope": "1.8",
+    "max_volumetric_extrusion_rate_slope_segment_length": "3"
+   },
+   "targets": ["gcode::pressure_equalizer"],
+   "why": "Gated on `max_volumetric_extrusion_rate_slope > 0`, which is 0 everywhere in the fixtures."
+  },
+  {
+   "id": "bridges_and_overhangs",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M3_bridge_pillars.stl",
+   "process": {
+    "bridge_flow": "0.95",
+    "internal_bridge_flow": "1",
+    "detect_overhang_wall": "1",
+    "enable_overhang_speed": "1",
+    "counterbore_hole_bridging": "auto",
+    "make_overhang_printable": "1"
+   },
+   "targets": ["bridge_detector", "print_object::slice"],
+   "why": "Unsupported spans: bridge angle search, overhang classification."
+  },
+  {
+   "id": "brim_and_skirt",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M12_twin_pillar_cap_wide.stl",
+   "process": {
+    "brim_type": "outer_and_inner",
+    "brim_width": "5",
+    "brim_object_gap": "0.1",
+    "skirt_loops": "3",
+    "skirt_height": "2",
+    "skirt_distance": "4",
+    "draft_shield": "enabled"
+   },
+   "targets": ["brim"],
+   "why": "Brim and skirt are both off in the accuracy baseline."
+  },
+  {
+   "id": "brim_ears",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M11_twin_pillar_cap.stl",
+   "process": {
+    "brim_type": "brim_ears",
+    "brim_width": "6",
+    "brim_ears_max_angle": "125",
+    "brim_ears_detection_length": "1"
+   },
+   "targets": ["brim"],
+   "why": "A separate code path from the plain brim offsets."
+  },
+  {
+   "id": "cooling_and_fan",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M6_tall_pillar.stl",
+   "process": {
+    "slow_down_for_layer_cooling": "1",
+    "slow_down_layer_time": "20",
+    "slow_down_min_speed": "15",
+    "reduce_fan_stop_start_freq": "1",
+    "enable_overhang_bridge_fan": "1"
+   },
+   "targets": ["gcode::cooling_buffer"],
+   "why": "CoolingBuffer was ported and unit-tested while unwired. A tall thin model is the only shape whose layer times fall under the threshold."
+  },
+  {
+   "id": "retraction_and_wipe",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M11_twin_pillar_cap.stl",
+   "process": {"reduce_crossing_wall": "1", "reduce_infill_retraction": "0"},
+   "filament": {
+    "filament_retraction_length": "1.2",
+    "filament_z_hop": "0.4",
+    "filament_z_hop_types": "Spiral Lift",
+    "filament_wipe": "1",
+    "filament_wipe_distance": "2",
+    "filament_retract_when_changing_layer": "1"
+   },
+   "targets": ["gcode::gcode_writer", "gcode::wipe", "gcode::travel_obstacle_tracker"],
+   "why": "Two islands force travel between them; z-hop, wipe and avoid-crossing all engage."
+  },
+  {
+   "id": "pressure_advance",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "model": "M1_calibration_cube_20mm.stl",
+   "filament": {"filament_flow_ratio": "0.98"},
+   "process": {},
+   "machine": {"enable_pressure_advance": "1", "pressure_advance": "0.02"},
+   "targets": ["gcode::export"],
+   "why": "Pressure advance emitted only from a structurally unreachable branch; its unit test drove the function directly."
+  },
+  {
+   "id": "arc_fitting",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M4_thin_wall_cylinder.stl",
+   "process": {"enable_arc_fitting": "1"},
+   "targets": ["gcode::gcode_processor", "geometry::arc_fitting"],
+   "why": "G2/G3 emission; curved geometry is required for any arc to be found."
+  },
+  {
+   "id": "compensation_and_polyholes",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M7_offset_ring.stl",
+   "process": {
+    "elefant_foot_compensation": "0.2",
+    "elefant_foot_compensation_layers": "2",
+    "xy_hole_compensation": "0.1",
+    "xy_contour_compensation": "0.05",
+    "hole_to_polyhole": "1",
+    "precise_outer_wall": "1",
+    "precise_z_height": "1"
+   },
+   "targets": ["elephant_foot_compensation", "print_object::slice"],
+   "why": "Every geometric compensation is zero in the accuracy baseline."
+  },
+  {
+   "id": "wide_nozzle",
+   "tier": "full",
+   "chain": "bbl_p1s_0.6",
+   "model": "M5_multi_feature_part.stl",
+   "process": {"ensure_vertical_shell_thickness": "ensure_all", "interface_shells": "1"},
+   "targets": ["flow", "print_object::prepare_infill"],
+   "why": "A different nozzle re-derives every width and re-runs shell thickening."
+  },
+  {
+   "id": "fuzzy_skin_noise",
+   "tier": "full",
+   "chain": "bbl_p1s_0.4",
+   "model": "M1_calibration_cube_20mm.stl",
+   "process": {"fuzzy_skin": "external", "fuzzy_skin_thickness": "0.3", "fuzzy_skin_point_distance": "0.8"},
+   "sweep": {"process": {"fuzzy_skin_noise_type": ["perlin", "billow", "ridgedmulti", "voronoi"]}},
+   "targets": ["perimeter_generator::libnoise"],
+   "why": "The four libnoise generators behind `fuzzy_skin_noise_type`. The default is `classic`, which displaces points from a plain RNG and never constructs a noise module, so the whole of perimeter_generator/libnoise.rs reads as dead without these. One case per mode because each mode selects a different `NoiseModule` variant; the overrides match tests/reachability/matrix.json's four `fuzzy_skin_noise_*` rows, which prove each one changed the G-code."
+  },
+  {
+   "id": "wipe_tower_bbl",
+   "tier": "quick",
+   "chain": "bbl_p1s_0.4",
+   "models": ["M1_calibration_cube_20mm.stl", "M1_calibration_cube_20mm.stl"],
+   "filaments": [{}, {}],
+   "object_filaments": [1, 2],
+   "object_positions": ["117,128", "139,128"],
+   "set": {
+    "filament_colour": "#F2754E;#FF0000",
+    "wipe_tower_x": "165",
+    "wipe_tower_y": "239.357",
+    "curr_bed_type": "High Temp Plate"
+   },
+   "targets": ["gcode::wipe_tower", "flush_vol_calc", "flush_vol_predictor", "gcode::tool_ordering", "print::wipe_tower"],
+   "why": "The BBL tower generator. `Print::wipe_tower_type` returns Type1 for a Bambu Lab printer and Type2 for everything else, so the two generators need a case each; and a tower needs two filaments, which the 56-case accuracy corpus (single-extruder throughout) never has. This is the oracle invocation from tests/fixtures/wipe_tower/README.md with its `flush_volumes_matrix` / `flush_multiplier` overrides REMOVED, which is what reaches flush_vol_calc.rs: the pipeline derives the matrix from the two filament colours only when no override names it."
+  },
+  {
+   "id": "wipe_tower_prusa_priming",
+   "tier": "quick",
+   "chain": "ender3_s1",
+   "models": ["M1_calibration_cube_20mm.stl", "M1_calibration_cube_20mm.stl"],
+   "filaments": [{}, {}],
+   "object_filaments": [1, 2],
+   "object_positions": ["110,121", "110,99"],
+   "set": {
+    "filament_colour": "#F2754E;#FF0000",
+    "wipe_tower_x": "61",
+    "wipe_tower_y": "205.632",
+    "single_extruder_multi_material": "1",
+    "single_extruder_multi_material_priming": "1",
+    "enable_prime_tower": "1",
+    "curr_bed_type": "High Temp Plate",
+    "initial_layer_speed": "30"
+   },
+   "targets": ["gcode::wipe_tower2", "gcode::print_extents", "gcode::export::wipe_tower_integration"],
+   "why": "The Prusa-style tower on a non-BBL printer, with priming. Priming is what reaches gcode/print_extents.rs: its only caller is the `wipe_tower_type == Type2 && single_extruder_multi_material_priming` branch of `_do_export` (export.rs:4588), which measures the print against the priming strip to decide whether to ask the operator to clear it. `initial_layer_speed` stands in for a profile-loader difference, see the fixture README."
+  }
+ ]
+}
